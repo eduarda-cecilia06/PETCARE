@@ -1,7 +1,8 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -53,6 +54,20 @@ export function BottomNav({ active }: { active: NavKey }) {
   );
 }
 
+function useTecladoAberto() {
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setAberto(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setAberto(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return aberto;
+}
+
 
 type ScreenProps = {
   title?: string;
@@ -68,6 +83,7 @@ type ScreenProps = {
 
 export function Screen({ title, subtitle, back, right, nav, scroll = true, center, children, contentStyle }: ScreenProps) {
   const router = useRouter();
+  const tecladoAberto = useTecladoAberto();
   const onBack = typeof back === 'function' ? back : () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
 
   return (
@@ -95,13 +111,14 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
         </View>
       ) : null}
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {scroll ? (
-          // flex:1 no ScrollView é o que garante a rolagem funcionando
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={[s.scrollContent, center && { flexGrow: 1, justifyContent: 'center' }, contentStyle]}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
           >
             {children}
@@ -111,7 +128,7 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
         )}
       </KeyboardAvoidingView>
 
-      {nav ? <BottomNav active={nav} /> : null}
+      {nav && !tecladoAberto ? <BottomNav active={nav} /> : null}
     </SafeAreaView>
   );
 }
