@@ -102,18 +102,18 @@ export function Calendar() {
       </View>
 
       {itensSel.length === 0 ? (
-        <Empty emoji="🗓️" title="Nada neste dia" text="Toque em outro dia ou adicione um evento." />
+        <Empty title="Nada neste dia" text="Toque em outro dia ou adicione um evento." />
       ) : (
         itensSel.map((it) => {
           const cor = tipoCor[it.tipo] || tipoCor.CONSULTA;
           return (
             <Card key={it.id} style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }} onPress={() => router.push({ pathname: '/add-event', params: { eventId: String(it.eventoId) } } as any)}>
               <View style={[s.evIcon, { backgroundColor: cor.bg }]}>
-                <Text style={{ fontSize: 18 }}>{it.lembrete ? '⏭' : cor.emoji}</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cor.fg }} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: colors.text }} numberOfLines={1}>{it.titulo}</Text>
-                <Text style={{ fontSize: 12, color: colors.muted }}>🐾 {it.pet}{Number(it.custo) > 0 ? `  •  ${formatarReal(it.custo)}` : ''}</Text>
+                <Text style={{ fontSize: 12, color: colors.muted }}>{it.pet}{Number(it.custo) > 0 ? `  •  ${formatarReal(it.custo)}` : ''}</Text>
               </View>
               <Badge label={it.lembrete ? 'Lembrete' : TIPO_LABEL[it.tipo] || it.tipo} bg={cor.bg} fg={cor.fg} />
             </Card>

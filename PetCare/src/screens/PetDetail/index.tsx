@@ -130,7 +130,7 @@ export function PetDetail() {
   if (!pet) {
     return (
       <Screen title="Perfil do pet" back>
-        <Empty emoji="🔍" title="Pet não encontrado" action={<Button label="Voltar" onPress={() => router.replace('/pets')} />} />
+        <Empty title="Pet não encontrado" action={<Button label="Voltar" onPress={() => router.replace('/pets')} />} />
       </Screen>
     );
   }
@@ -164,21 +164,21 @@ export function PetDetail() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, alignSelf: 'stretch' }}>
-          <Button label="✏️ Editar" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/pet-form', params: { petId: String(pet.id) } } as any)} />
-          <Button label="🗑 Excluir" variant="outline" small style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={excluirPet} />
+          <Button label="Editar" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/pet-form', params: { petId: String(pet.id) } } as any)} />
+          <Button label="Excluir" variant="outline" small style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={excluirPet} />
         </View>
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 6 }}>
-        <Button label="💉 Novo evento" style={{ flex: 1 }} small onPress={() => router.push({ pathname: '/add-event', params: { petId: String(pet.id) } } as any)} />
-        <Button label="📄 Relatório" variant="outline" style={{ flex: 1 }} small onPress={() => router.push({ pathname: '/reports', params: { petId: String(pet.id) } } as any)} />
+        <Button label="Novo evento" style={{ flex: 1 }} small onPress={() => router.push({ pathname: '/add-event', params: { petId: String(pet.id) } } as any)} />
+        <Button label="Relatório" variant="outline" style={{ flex: 1 }} small onPress={() => router.push({ pathname: '/reports', params: { petId: String(pet.id) } } as any)} />
       </View>
 
-      <SectionTitle action={<Button label={enviando ? 'Enviando...' : '📷 Adicionar foto'} small variant="soft" disabled={enviando} onPress={adicionarFoto} />}>Galeria de fotos</SectionTitle>
+      <SectionTitle action={<Button label={enviando ? 'Enviando...' : 'Adicionar foto'} small variant="soft" disabled={enviando} onPress={adicionarFoto} />}>Galeria de fotos</SectionTitle>
       {!galeriaOk ? (
-        <Empty emoji="🖼️" title="Galeria indisponível" text="O servidor ainda não possui os endpoints de fotos. Peça ao time do back-end para publicar /api/pets/{id}/fotos." />
+        <Empty title="Galeria indisponível" text="O servidor ainda não possui os endpoints de fotos. Peça ao time do back-end para publicar /api/pets/{id}/fotos." />
       ) : fotos.length === 0 ? (
-        <Empty emoji="📷" title="Sem fotos ainda" text="Tire uma foto ou escolha da galeria para criar o álbum do seu pet." />
+        <Empty title="Sem fotos ainda" text="Tire uma foto ou escolha da galeria para criar o álbum do seu pet." />
       ) : (
         <View style={s.grid}>
           {fotos.map((f) => (
@@ -197,7 +197,7 @@ export function PetDetail() {
 
       <SectionTitle action={<Pressable onPress={() => router.replace('/events')}><Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Ver tudo</Text></Pressable>}>Últimos eventos</SectionTitle>
       {recentes.length === 0 ? (
-        <Empty emoji="📋" title="Nenhum evento registrado" />
+        <Empty title="Nenhum evento registrado" />
       ) : (
         recentes.map((e) => {
           const t = normalizarTipo(e.tipo);
@@ -205,7 +205,7 @@ export function PetDetail() {
           return (
             <Card key={e.id} style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}>
               <View style={[s.evIcon, { backgroundColor: cor.bg }]}>
-                <Text style={{ fontSize: 18 }}>{cor.emoji}</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cor.fg }} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: colors.text }}>{e.nome}</Text>

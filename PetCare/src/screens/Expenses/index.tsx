@@ -40,7 +40,7 @@ export function Expenses() {
       {loading ? (
         <Loading />
       ) : dados.ultimos.length === 0 ? (
-        <Empty emoji="💰" title="Nenhum gasto registrado" text='Ao criar um evento, informe o campo "Gasto" para acompanhar as despesas com seus pets.' action={<Button label="Registrar gasto" onPress={() => router.push({ pathname: '/add-event', params: { foco: 'gasto' } } as any)} />} />
+        <Empty title="Nenhum gasto registrado" text='Ao criar um evento, informe o campo "Gasto" para acompanhar as despesas com seus pets.' action={<Button label="Registrar gasto" onPress={() => router.push({ pathname: '/add-event', params: { foco: 'gasto' } } as any)} />} />
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -61,7 +61,7 @@ export function Expenses() {
               return (
                 <View key={t} style={{ marginBottom: 12 }}>
                   <View style={s.barHead}>
-                    <Text style={s.barLabel}>{cor.emoji} {TIPO_LABEL[t] || t}</Text>
+                    <Text style={s.barLabel}>{TIPO_LABEL[t] || t}</Text>
                     <Text style={s.barValue}>{formatarReal(v)}</Text>
                   </View>
                   <View style={s.barBg}>
@@ -78,7 +78,7 @@ export function Expenses() {
               <Card>
                 {dados.pets.map(([p, v]) => (
                   <View key={p} style={s.petRow}>
-                    <Text style={s.barLabel}>🐾 {p}</Text>
+                    <Text style={s.barLabel}>{p}</Text>
                     <Text style={s.barValue}>{formatarReal(v)}</Text>
                   </View>
                 ))}

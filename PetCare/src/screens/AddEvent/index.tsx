@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen, Field, Button, Chip, ChipRow, Loading, Empty } from '@/ui/components';
-import { colors, tipoCor } from '@/ui/theme';
+import { colors } from '@/ui/theme';
 import { useDados } from '@/services/useDados';
 import { api, endpointIndisponivel } from '@/services/api';
 import { agendarLembrete, cancelarLembrete } from '@/services/notifications';
 import { TIPOS_EVENTO, TIPO_LABEL, dataBRparaISO, isoParaDataBR, mascaraData, mascaraMoeda, moedaParaNumero, normalizarTipo, parseLocal, chaveDia } from '@/utils/format';
 
-//
+// UC11: Adicionar Evento • UC14: Registrar Gasto • UC15: lembrete (notificação) do evento
 export function AddEvent() {
   const router = useRouter();
   const { petId, eventId, foco } = useLocalSearchParams<{ petId?: string; eventId?: string; foco?: string }>();
@@ -45,7 +45,6 @@ export function AddEvent() {
     }
   }, [loading, editando, eventId, eventos, pets, pet]);
 
-
   async function salvar() {
     if (!pet) return Alert.alert('Atenção', 'Cadastre um pet antes de registrar eventos.');
     if (!nome.trim()) return Alert.alert('Atenção', 'Informe o nome do evento.');
@@ -80,7 +79,7 @@ export function AddEvent() {
         const quando = parseLocal(proxISO)!;
         const disparo = await agendarLembrete({ id: evId, titulo: corpo.nome, petNome, quando });
         aviso = disparo ? `\nLembrete agendado para ${disparo.toLocaleDateString('pt-BR')}.` : '\nNão foi possível agendar o lembrete (permissão negada ou notificações desativadas).';
-        // registra a nootificacao no servidor
+        // registra a Notificacao no servidor (se o endpoint existir) — sem bloquear o fluxo
         if (disparo) api.post('/api/notificacoes', { mensagem: `${corpo.nome}${petNome ? ' - ' + petNome : ''}`, data_agendada: disparo.toISOString(), evento_id: evId }).catch(() => {});
       } else if (evId) {
         await cancelarLembrete(evId);
@@ -88,7 +87,7 @@ export function AddEvent() {
 
       Alert.alert('Pronto!', (editando ? 'Evento atualizado.' : 'Evento registrado!') + aviso, [{ text: 'OK', onPress: () => router.back() }]);
     } catch (e: any) {
-      Alert.alert('Erro ao salvar evento', endpointIndisponivel(e) ?  e.message : e.message);
+      Alert.alert('Erro ao salvar evento', endpointIndisponivel(e) ? 'O servidor ainda não tem este endpoint (edição de evento).' : e.message);
     } finally {
       setSalvando(false);
     }
@@ -107,7 +106,7 @@ export function AddEvent() {
   if (pets.length === 0) {
     return (
       <Screen title={titulo} back>
-        <Empty emoji="🐾" title="Cadastre um pet primeiro" text="Os eventos ficam vinculados a um pet." action={<Button label="Cadastrar pet" onPress={() => router.replace('/pet-form')} />} />
+        <Empty title="Cadastre um pet primeiro" text="Os eventos ficam vinculados a um pet." action={<Button label="Cadastrar pet" onPress={() => router.replace('/pet-form')} />} />
       </Screen>
     );
   }
@@ -118,7 +117,7 @@ export function AddEvent() {
       <View style={{ marginBottom: 14 }}>
         <ChipRow>
           {pets.map((p) => (
-            <Chip key={p.id} label={`🐾 ${p.nome}`} active={pet === p.id} onPress={() => !editando && setPet(p.id)} />
+            <Chip key={p.id} label={`${p.nome}`} active={pet === p.id} onPress={() => !editando && setPet(p.id)} />
           ))}
         </ChipRow>
       </View>
@@ -129,7 +128,7 @@ export function AddEvent() {
       <View style={{ marginBottom: 14 }}>
         <ChipRow>
           {TIPOS_EVENTO.map((t) => (
-            <Chip key={t} label={`${tipoCor[t].emoji} ${TIPO_LABEL[t]}`} active={tipo === t} onPress={() => setTipo(t)} />
+            <Chip key={t} label={TIPO_LABEL[t]} active={tipo === t} onPress={() => setTipo(t)} />
           ))}
         </ChipRow>
       </View>
@@ -147,7 +146,7 @@ export function AddEvent() {
 
       <View style={s.switchRow}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={s.switchTitle}>🔔 Lembrar-me</Text>
+          <Text style={s.switchTitle}>Lembrar-me</Text>
           <Text style={s.switchSub}>Envia uma notificação antes da próxima dose</Text>
         </View>
         <Switch value={lembrar} onValueChange={setLembrar} trackColor={{ true: colors.primaryBorder, false: colors.border }} thumbColor={lembrar ? colors.primary : '#f4f4f5'} />

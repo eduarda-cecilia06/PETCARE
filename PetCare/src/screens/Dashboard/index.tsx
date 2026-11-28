@@ -8,7 +8,7 @@ import { session } from '@/services/session';
 import { api } from '@/services/api';
 import { TIPO_LABEL, formatarReal, isoParaDataBR, normalizarTipo, parseLocal } from '@/utils/format';
 
-
+// UC16: Visualizar Dashboard
 export function Dashboard() {
   const router = useRouter();
   const { pets, eventos, loading, erro, recarregar } = useDados();
@@ -48,8 +48,8 @@ export function Dashboard() {
   const primeiroNome = nome ? nome.split(' ')[0] : 'Tutor(a)';
 
   return (
-    <Screen nav="home" title="PetCare" right={<Pressable onPress={() => router.push('/notifications')}><Text style={{ fontSize: 22 }}>🔔</Text></Pressable>}>
-      <Text style={s.hello}>Olá, {primeiroNome}! 👋</Text>
+    <Screen nav="home" title="PetCare" right={<Pressable hitSlop={10} onPress={() => router.push('/notifications')}><Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>Avisos</Text></Pressable>}>
+      <Text style={s.hello}>Olá, {primeiroNome}!</Text>
       <Text style={s.helloSub}>Veja como estão os cuidados com seus pets.</Text>
 
       {erro ? <ErrorBox message={erro} onRetry={recarregar} /> : null}
@@ -69,15 +69,14 @@ export function Dashboard() {
       <SectionTitle>Ações rápidas</SectionTitle>
       <View style={s.grid}>
         {[
-          { e: '➕', t: 'Cadastrar pet', p: '/pet-form' },
-          { e: '💉', t: 'Novo evento', p: '/add-event' },
-          { e: '📅', t: 'Calendário', p: '/calendar' },
-          { e: '💰', t: 'Gastos', p: '/expenses' },
-          { e: '📄', t: 'Relatório PDF', p: '/reports' },
-          { e: '🔔', t: 'Notificações', p: '/notifications' },
+          { t: 'Cadastrar pet', p: '/pet-form' },
+          { t: 'Novo evento', p: '/add-event' },
+          { t: 'Calendário', p: '/calendar' },
+          { t: 'Gastos', p: '/expenses' },
+          { t: 'Relatório PDF', p: '/reports' },
+          { t: 'Notificações', p: '/notifications' },
         ].map((a) => (
           <Pressable key={a.t} style={s.gridItem} onPress={() => router.push(a.p as any)}>
-            <Text style={{ fontSize: 26 }}>{a.e}</Text>
             <Text style={s.gridTxt}>{a.t}</Text>
           </Pressable>
         ))}
@@ -87,14 +86,14 @@ export function Dashboard() {
       {loading ? (
         <Loading />
       ) : proximos.length === 0 ? (
-        <Empty emoji="🗓️" title="Nada agendado" text="Registre vacinas e consultas com a próxima data para ver os lembretes aqui." />
+        <Empty title="Nada agendado" text="Registre vacinas e consultas com a próxima data para ver os lembretes aqui." />
       ) : (
         proximos.map((p) => {
           const cor = tipoCor[p.tipo] || tipoCor.CONSULTA;
           return (
             <Card key={p.id} style={s.nextCard}>
               <View style={[s.nextIcon, { backgroundColor: cor.bg }]}>
-                <Text style={{ fontSize: 20 }}>{cor.emoji}</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cor.fg }} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.nextTitle} numberOfLines={1}>{p.titulo}</Text>
@@ -125,8 +124,8 @@ const s = StyleSheet.create({
   moneyValue: { color: '#fff', fontSize: 30, fontWeight: '800', marginVertical: 4 },
   moneySub: { color: '#dcfce7', fontSize: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  gridItem: { width: '31.5%', backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 16, alignItems: 'center', marginBottom: 10 },
-  gridTxt: { fontSize: 12, fontWeight: '600', color: colors.textSoft, marginTop: 6, textAlign: 'center' },
+  gridItem: { width: '31.5%', backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 24, alignItems: 'center', marginBottom: 10 },
+  gridTxt: { fontSize: 13, fontWeight: '700', color: colors.primaryDark, textAlign: 'center' },
   more: { fontSize: 13, color: colors.primary, fontWeight: '700' },
   nextCard: { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 10 },
   nextIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },

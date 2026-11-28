@@ -17,17 +17,16 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, radius, shadow } from './theme';
-import { ESPECIE_EMOJI } from '../utils/format';
 
 
 export type NavKey = 'home' | 'pets' | 'calendar' | 'events' | 'profile';
 
-const NAV_ITEMS: { key: NavKey; label: string; emoji: string; path: string }[] = [
-  { key: 'home', label: 'Início', emoji: '🏠', path: '/dashboard' },
-  { key: 'pets', label: 'Pets', emoji: '🐾', path: '/pets' },
-  { key: 'calendar', label: 'Agenda', emoji: '📅', path: '/calendar' },
-  { key: 'events', label: 'Histórico', emoji: '📋', path: '/events' },
-  { key: 'profile', label: 'Perfil', emoji: '👤', path: '/profile' },
+const NAV_ITEMS: { key: NavKey; label: string; path: string }[] = [
+  { key: 'home', label: 'Início', path: '/dashboard' },
+  { key: 'pets', label: 'Pets', path: '/pets' },
+  { key: 'calendar', label: 'Agenda', path: '/calendar' },
+  { key: 'events', label: 'Histórico', path: '/events' },
+  { key: 'profile', label: 'Perfil', path: '/profile' },
 ];
 
 export function BottomNav({ active }: { active: NavKey }) {
@@ -45,9 +44,7 @@ export function BottomNav({ active }: { active: NavKey }) {
             accessibilityRole="button"
             accessibilityLabel={it.label}
           >
-            <View style={[s.navIcon, on && s.navIconOn]}>
-              <Text style={{ fontSize: 18 }}>{it.emoji}</Text>
-            </View>
+            <View style={[s.navBar, on && s.navBarOn]} />
             <Text style={[s.navLabel, on && s.navLabelOn]}>{it.label}</Text>
           </Pressable>
         );
@@ -118,6 +115,7 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
     </SafeAreaView>
   );
 }
+
 
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
@@ -220,10 +218,9 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-export function Empty({ emoji = '🐾', title, text, action }: { emoji?: string; title: string; text?: string; action?: ReactNode }) {
+export function Empty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
     <View style={s.empty}>
-      <Text style={{ fontSize: 40, marginBottom: 8 }}>{emoji}</Text>
       <Text style={s.emptyTitle}>{title}</Text>
       {text ? <Text style={s.emptyTxt}>{text}</Text> : null}
       {action ? <View style={{ marginTop: 14, alignSelf: 'stretch' }}>{action}</View> : null}
@@ -250,11 +247,11 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 }
 
 export function PetAvatar({ pet, size = 56 }: { pet: { nome?: string; especie?: string; foto?: string | null }; size?: number }) {
-  const emoji = ESPECIE_EMOJI[(pet.especie || '').toUpperCase()] || '🐾';
+  const inicial = (pet.nome || pet.especie || '?').trim().charAt(0).toUpperCase();
   const uri = pet.foto && (pet.foto.startsWith('data:') || pet.foto.startsWith('http') || pet.foto.startsWith('file:')) ? pet.foto : null;
   return (
     <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-      {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : <Text style={{ fontSize: size * 0.48 }}>{emoji}</Text>}
+      {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : <Text style={{ fontSize: size * 0.42, fontWeight: '800', color: colors.primaryDark }}>{inicial}</Text>}
     </View>
   );
 }
@@ -333,8 +330,8 @@ const s = StyleSheet.create({
 
   bottomNav: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
   navItem: { flex: 1, alignItems: 'center' },
-  navIcon: { width: 44, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  navIconOn: { backgroundColor: colors.primarySoft },
-  navLabel: { fontSize: 11, color: colors.muted, marginTop: 2, fontWeight: '600' },
+  navBar: { width: 28, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginBottom: 6 },
+  navBarOn: { backgroundColor: colors.primary },
+  navLabel: { fontSize: 12, color: colors.muted, marginBottom: 4, fontWeight: '600' },
   navLabelOn: { color: colors.primaryDark },
 });

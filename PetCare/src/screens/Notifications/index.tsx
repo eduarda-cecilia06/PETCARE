@@ -78,7 +78,7 @@ export function Notifications() {
       <Card>
         <View style={s.row}>
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={s.title}>🔔 Lembretes de cuidados</Text>
+            <Text style={s.title}>Lembretes de cuidados</Text>
             <Text style={s.sub}>Receba avisos de vacinas, doses e consultas.</Text>
           </View>
           <Switch value={cfg.ativas} onValueChange={alternar} disabled={busy} trackColor={{ true: colors.primaryBorder, false: colors.border }} thumbColor={cfg.ativas ? colors.primary : '#f4f4f5'} />
@@ -104,7 +104,7 @@ export function Notifications() {
       {loading ? (
         <Loading />
       ) : lembretes.length === 0 ? (
-        <Empty emoji="🔕" title="Nenhum lembrete agendado" text='Ao criar um evento com "próxima dose" e "Lembrar-me" ativado, o lembrete aparece aqui.' />
+        <Empty title="Nenhum lembrete agendado" text='Ao criar um evento com "próxima dose" e "Lembrar-me" ativado, o lembrete aparece aqui.' />
       ) : (
         lembretes.map((e) => {
           const id = `ev-${e.id}`;
@@ -113,9 +113,9 @@ export function Notifications() {
             <Card key={id} style={[{ flexDirection: 'row', alignItems: 'center', padding: 12 }, lida && { opacity: 0.6 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{e.nome}</Text>
-                <Text style={s.sub}>🐾 {e.petNome} • {isoParaDataBR(e.proxima_dose)}</Text>
+                <Text style={s.sub}>{e.petNome} • {isoParaDataBR(e.proxima_dose)}</Text>
               </View>
-              {lida ? <Text style={s.sub}>Lida ✓</Text> : <Button label="Marcar lida" small variant="soft" onPress={() => ler(id)} />}
+              {lida ? <Text style={s.sub}>Lida</Text> : <Button label="Marcar lida" small variant="soft" onPress={() => ler(id)} />}
             </Card>
           );
         })

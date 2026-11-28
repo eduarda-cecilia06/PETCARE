@@ -6,9 +6,9 @@ import { colors } from '@/ui/theme';
 import { api } from '@/services/api';
 import { escolherFoto } from '@/services/photos';
 import type { Pet } from '@/services/types';
-import { ESPECIES_PET, ESPECIE_LABEL, ESPECIE_EMOJI, calcularIdade, dataBRparaISO, isoParaDataBR, mascaraData, normalizarEspecie } from '@/utils/format';
+import { ESPECIES_PET, ESPECIE_LABEL, calcularIdade, dataBRparaISO, isoParaDataBR, mascaraData, normalizarEspecie } from '@/utils/format';
 
-
+// UC6: Cadastrar Pet • UC7: Editar Perfil do Pet • UC9: Tirar Foto do Pet
 export function PetForm() {
   const router = useRouter();
   const { petId } = useLocalSearchParams<{ petId?: string }>();
@@ -77,7 +77,7 @@ export function PetForm() {
     try {
       if (editando) await api.put(`/api/pets/${petId}`, corpo);
       else await api.post('/api/pets', corpo);
-      Alert.alert('Pronto! 🐾', editando ? 'Dados do pet atualizados.' : 'Pet cadastrado com sucesso!', [{ text: 'OK', onPress: () => router.back() }]);
+      Alert.alert('Pronto!', editando ? 'Dados do pet atualizados.' : 'Pet cadastrado com sucesso!', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (e: any) {
       Alert.alert('Erro ao salvar pet', e.message);
     } finally {
@@ -99,7 +99,7 @@ export function PetForm() {
         <Pressable onPress={tirarFoto}>
           <PetAvatar pet={{ nome, especie, foto }} size={104} />
           <View style={s.camBadge}>
-            <Text style={{ fontSize: 16 }}>📷</Text>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: colors.primaryDark }}>FOTO</Text>
           </View>
         </Pressable>
         <Pressable onPress={tirarFoto}>
@@ -113,7 +113,7 @@ export function PetForm() {
       <View style={{ marginBottom: 14 }}>
         <ChipRow>
           {ESPECIES_PET.map((e) => (
-            <Chip key={e} label={`${ESPECIE_EMOJI[e]} ${ESPECIE_LABEL[e]}`} active={especie === e} onPress={() => setEspecie(e)} />
+            <Chip key={e} label={ESPECIE_LABEL[e]} active={especie === e} onPress={() => setEspecie(e)} />
           ))}
         </ChipRow>
       </View>
@@ -123,7 +123,7 @@ export function PetForm() {
       <Text style={s.label}>Gênero</Text>
       <View style={s.row}>
         {['Macho', 'Fêmea'].map((g) => (
-          <Chip key={g} label={g === 'Macho' ? '♂ Macho' : '♀ Fêmea'} active={genero === g} onPress={() => setGenero(g)} />
+          <Chip key={g} label={g === 'Macho' ? 'Macho' : 'Fêmea'} active={genero === g} onPress={() => setGenero(g)} />
         ))}
       </View>
 

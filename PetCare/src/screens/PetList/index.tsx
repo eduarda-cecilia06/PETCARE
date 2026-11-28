@@ -17,7 +17,7 @@ export function PetList() {
       {loading ? (
         <Loading text="Carregando pets..." />
       ) : pets.length === 0 && !erro ? (
-        <Empty emoji="🐶" title="Nenhum pet cadastrado" text="Cadastre seu primeiro companheiro para começar a registrar vacinas, consultas e gastos." action={<Button label="Cadastrar pet" onPress={() => router.push('/pet-form')} />} />
+        <Empty title="Nenhum pet cadastrado" text="Cadastre seu primeiro companheiro para começar a registrar vacinas, consultas e gastos." action={<Button label="Cadastrar pet" onPress={() => router.push('/pet-form')} />} />
       ) : (
         pets.map((pet) => {
           const esp = normalizarEspecie(pet.especie);

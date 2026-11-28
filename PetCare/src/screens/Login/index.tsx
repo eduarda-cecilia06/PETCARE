@@ -37,7 +37,7 @@ export function Login() {
     <Screen center>
       <View style={s.hero}>
         <View style={s.logo}>
-          <Text style={{ fontSize: 44 }}>🐾</Text>
+          <Text style={{ fontSize: 40, fontWeight: '800', color: colors.primaryDark }}>P</Text>
         </View>
         <Text style={s.brand}>PetCare</Text>
         <Text style={s.title}>Bem-vindo de volta!</Text>

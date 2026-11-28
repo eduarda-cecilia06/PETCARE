@@ -7,7 +7,7 @@ import { api, endpointIndisponivel } from '@/services/api';
 import { session } from '@/services/session';
 import { cancelarTodos } from '@/services/notifications';
 
-
+// UC3: Editar Perfil do Tutor • UC4: Excluir Conta (+ sair)
 export function TutorProfile() {
   const router = useRouter();
   const [nome, setNome] = useState('');
@@ -35,7 +35,7 @@ export function TutorProfile() {
       // o e-mail faz parte do token: se mudou, o servidor devolve um token novo
       if (u?.access_token) session.setToken(u.access_token);
       session.setUsuario({ nome: u?.nome ?? nome.trim(), email: u?.email ?? email.trim() });
-      Alert.alert('Pronto! ✅', 'Perfil atualizado com sucesso.');
+      Alert.alert('Pronto!', 'Perfil atualizado com sucesso.');
     } catch (e: any) {
       Alert.alert('Erro ao salvar', endpointIndisponivel(e) ? 'O servidor ainda não tem o endpoint PUT /api/usuarios/me.' : e.message);
     } finally {
@@ -79,9 +79,9 @@ export function TutorProfile() {
   }
 
   const atalhos = [
-    { e: '🔔', t: 'Notificações', p: '/notifications' },
-    { e: '📄', t: 'Relatórios em PDF', p: '/reports' },
-    { e: '💰', t: 'Gastos', p: '/expenses' },
+    { t: 'Notificações', p: '/notifications' },
+    { t: 'Relatórios em PDF', p: '/reports' },
+    { t: 'Gastos', p: '/expenses' },
   ];
 
   return (
@@ -109,7 +109,6 @@ export function TutorProfile() {
           <Card style={{ paddingVertical: 4 }}>
             {atalhos.map((a, i) => (
               <Pressable key={a.t} style={[s.link, i < atalhos.length - 1 && s.linkBorder]} onPress={() => router.push(a.p as any)}>
-                <Text style={{ fontSize: 20, marginRight: 12 }}>{a.e}</Text>
                 <Text style={s.linkTxt}>{a.t}</Text>
                 <Text style={s.chev}>›</Text>
               </Pressable>

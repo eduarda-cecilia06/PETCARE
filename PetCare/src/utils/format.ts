@@ -1,3 +1,4 @@
+// Tipos do diagrama de classes (enums TipoEvento e EspeciePet)
 export const TIPOS_EVENTO = ['VACINA', 'CONSULTA', 'VERMIFUGO', 'MEDICAMENTO', 'EXAME', 'CIRURGIA'] as const;
 export const ESPECIES_PET = ['CACHORRO', 'GATO', 'PASSARO', 'PEIXE', 'ROEDOR', 'REPTIL', 'OUTRO'] as const;
 
@@ -20,17 +21,7 @@ export const ESPECIE_LABEL: Record<string, string> = {
   OUTRO: 'Outro',
 };
 
-export const ESPECIE_EMOJI: Record<string, string> = {
-  CACHORRO: '🐶',
-  GATO: '🐱',
-  PASSARO: '🐦',
-  PEIXE: '🐠',
-  ROEDOR: '🐹',
-  REPTIL: '🦎',
-  OUTRO: '🐾',
-};
-
-/*Normaliza o que vier do servidor (ex.: "Cão", "vacina") para a chave do enum. */
+/* Normaliza o que vier do servidor (ex.: "Cão", "vacina") para a chave do enum. */
 export function normalizarTipo(t?: string | null): string {
   const x = (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
   return (TIPOS_EVENTO as readonly string[]).includes(x) ? x : x || 'CONSULTA';

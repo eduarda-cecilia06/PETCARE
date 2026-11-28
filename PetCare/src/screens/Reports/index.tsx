@@ -78,7 +78,7 @@ export function Reports() {
       {loading ? (
         <Loading />
       ) : pets.length === 0 ? (
-        <Empty emoji="📄" title="Nenhum pet cadastrado" text="Cadastre um pet e registre eventos para gerar relatórios." />
+        <Empty title="Nenhum pet cadastrado" text="Cadastre um pet e registre eventos para gerar relatórios." />
       ) : (
         <>
           <Text style={{ fontSize: 13, color: colors.textSoft, lineHeight: 19, marginBottom: 14 }}>
@@ -89,7 +89,7 @@ export function Reports() {
           <View style={{ marginBottom: 12 }}>
             <ChipRow>
               {pets.map((p) => (
-                <Chip key={p.id} label={`🐾 ${p.nome}`} active={pet === p.id} onPress={() => { setPet(p.id); setArquivo(null); }} />
+                <Chip key={p.id} label={`${p.nome}`} active={pet === p.id} onPress={() => { setPet(p.id); setArquivo(null); }} />
               ))}
             </ChipRow>
           </View>
@@ -121,9 +121,9 @@ export function Reports() {
             </Text>
           </Card>
 
-          <Button label={arquivo ? '📄 Gerar novamente' : '📄 Gerar PDF'} onPress={() => gerar(false)} loading={gerando} disabled={noPeriodo.length === 0} />
+          <Button label={arquivo ? 'Gerar novamente' : 'Gerar PDF'} onPress={() => gerar(false)} loading={gerando} disabled={noPeriodo.length === 0} />
           {noPeriodo.length === 0 ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8, textAlign: 'center' }}>Nenhum evento no período selecionado.</Text> : null}
-          {arquivo ? <Button label="📤 Compartilhar com o veterinário" variant="outline" onPress={() => gerar(true)} loading={gerando} style={{ marginTop: 10 }} /> : null}
+          {arquivo ? <Button label="Compartilhar com o veterinário" variant="outline" onPress={() => gerar(true)} loading={gerando} style={{ marginTop: 10 }} /> : null}
         </>
       )}
     </Screen>

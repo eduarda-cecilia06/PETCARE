@@ -31,11 +31,11 @@ export const shadow = {
 };
 
 // Cores por tipo de evento (enum TipoEvento do diagrama de classes)
-export const tipoCor: Record<string, { bg: string; fg: string; emoji: string }> = {
-  VACINA: { bg: '#dcfce7', fg: '#15803d', emoji: '💉' },
-  CONSULTA: { bg: '#dbeafe', fg: '#1d4ed8', emoji: '🩺' },
-  VERMIFUGO: { bg: '#fef3c7', fg: '#b45309', emoji: '🪱' },
-  MEDICAMENTO: { bg: '#fce7f3', fg: '#be185d', emoji: '💊' },
-  EXAME: { bg: '#ede9fe', fg: '#6d28d9', emoji: '🧪' },
-  CIRURGIA: { bg: '#fee2e2', fg: '#b91c1c', emoji: '🏥' },
+export const tipoCor: Record<string, { bg: string; fg: string }> = {
+  VACINA: { bg: '#dcfce7', fg: '#15803d' },
+  CONSULTA: { bg: '#dbeafe', fg: '#1d4ed8' },
+  VERMIFUGO: { bg: '#fef3c7', fg: '#b45309' },
+  MEDICAMENTO: { bg: '#fce7f3', fg: '#be185d' },
+  EXAME: { bg: '#ede9fe', fg: '#6d28d9' },
+  CIRURGIA: { bg: '#fee2e2', fg: '#b91c1c' },
 };

@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-
 const CHAVE = 'petcare:notificacoes';
 
 export type ConfigNotificacao = { ativas: boolean; antecedenciaDias: number };
@@ -20,7 +19,7 @@ try {
       }) as any,
   });
 } catch {
-
+  // ambiente sem suporte (ex.: web) — ignora
 }
 
 export async function lerConfig(): Promise<ConfigNotificacao> {
@@ -66,7 +65,7 @@ export async function notificacaoTeste() {
   const ok = await pedirPermissao();
   if (!ok) return false;
   await Notifications.scheduleNotificationAsync({
-    content: { title: 'PetCare 🐾', body: 'Tudo certo! Os lembretes estão funcionando.' },
+    content: { title: 'PetCare', body: 'Tudo certo! Os lembretes estão funcionando.' },
     trigger: gatilho(new Date(Date.now() + 2000)),
   });
   return true;
@@ -111,7 +110,7 @@ export async function cancelarTodos() {
   } catch {}
 }
 
-/* aqui tá salvando marcado como lida e tal */
+/* "Lida" (Notificacao.marcarComoLida do diagrama) guardado localmente */
 const CHAVE_LIDAS = 'petcare:lidas';
 export async function lerLidas(): Promise<string[]> {
   try {

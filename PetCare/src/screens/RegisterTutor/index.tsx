@@ -21,7 +21,7 @@ export function RegisterTutor() {
     setLoading(true);
     try {
       await api.post('/api/usuarios', { nome: nome.trim(), email: email.trim(), senha });
-      Alert.alert('Conta criada! 🎉', 'Agora é só entrar com seu e-mail e senha.', [{ text: 'Entrar', onPress: () => router.replace('/') }]);
+      Alert.alert('Conta criada!', 'Agora é só entrar com seu e-mail e senha.', [{ text: 'Entrar', onPress: () => router.replace('/') }]);
     } catch (e: any) {
       Alert.alert('Erro no cadastro', e.message);
     } finally {

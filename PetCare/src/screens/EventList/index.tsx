@@ -9,7 +9,7 @@ import { cancelarLembrete } from '@/services/notifications';
 import type { Evento } from '@/services/types';
 import { TIPOS_EVENTO, TIPO_LABEL, formatarReal, isoParaDataBR, normalizarTipo } from '@/utils/format';
 
-
+// UC12: Visualizar Histórico • UC13: Filtrar Eventos
 export function EventList() {
   const router = useRouter();
   const { pets, eventos, loading, erro, recarregar } = useDados();
@@ -51,13 +51,13 @@ export function EventList() {
     <Screen nav="events" title="Histórico" subtitle={loading ? '' : `${filtrados.length} evento(s) • ${formatarReal(total)}`} right={<Button label="+ Evento" small onPress={() => router.push('/add-event')} />}>
       {erro ? <ErrorBox message={erro} onRetry={recarregar} /> : null}
 
-      <TextInput value={busca} onChangeText={setBusca} placeholder="🔎  Buscar por nome, pet ou observação" placeholderTextColor={colors.muted} style={s.search} />
+      <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar por nome, pet ou observação" placeholderTextColor={colors.muted} style={s.search} />
 
       <View style={{ marginBottom: 8 }}>
         <ChipRow>
           <Chip label="Todos" active={tipo === 'TODOS'} onPress={() => setTipo('TODOS')} />
           {TIPOS_EVENTO.map((t) => (
-            <Chip key={t} label={`${tipoCor[t].emoji} ${TIPO_LABEL[t]}`} active={tipo === t} onPress={() => setTipo(t)} />
+            <Chip key={t} label={TIPO_LABEL[t]} active={tipo === t} onPress={() => setTipo(t)} />
           ))}
         </ChipRow>
       </View>
@@ -67,7 +67,7 @@ export function EventList() {
           <ChipRow>
             <Chip label="Todos os pets" active={petId === null} onPress={() => setPetId(null)} />
             {pets.map((p) => (
-              <Chip key={p.id} label={`🐾 ${p.nome}`} active={petId === p.id} onPress={() => setPetId(p.id)} />
+              <Chip key={p.id} label={`${p.nome}`} active={petId === p.id} onPress={() => setPetId(p.id)} />
             ))}
           </ChipRow>
         </View>
@@ -76,7 +76,7 @@ export function EventList() {
       {loading ? (
         <Loading text="Carregando histórico..." />
       ) : filtrados.length === 0 && !erro ? (
-        <Empty emoji="📋" title="Nenhum evento encontrado" text={eventos.length ? 'Tente mudar os filtros.' : 'Toque em "+ Evento" para registrar vacinas, consultas, exames e medicamentos.'} />
+        <Empty title="Nenhum evento encontrado" text={eventos.length ? 'Tente mudar os filtros.' : 'Toque em "+ Evento" para registrar vacinas, consultas, exames e medicamentos.'} />
       ) : (
         filtrados.map((e) => {
           const t = normalizarTipo(e.tipo);
@@ -85,20 +85,20 @@ export function EventList() {
             <Card key={e.id} style={{ padding: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <View style={[s.icon, { backgroundColor: cor.bg }]}>
-                  <Text style={{ fontSize: 20 }}>{cor.emoji}</Text>
+                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cor.fg }} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.title}>{e.nome}</Text>
-                  <Text style={s.sub}>🐾 {e.petNome || 'Pet'} • {isoParaDataBR(e.data)}</Text>
+                  <Text style={s.sub}>{e.petNome || 'Pet'} • {isoParaDataBR(e.data)}</Text>
                 </View>
                 <Badge label={TIPO_LABEL[t] || e.tipo} bg={cor.bg} fg={cor.fg} />
               </View>
 
               {e.descricao ? <Text style={s.desc}>{e.descricao}</Text> : null}
               <View style={s.meta}>
-                {Number(e.custo) > 0 ? <Text style={s.metaTxt}>💰 {formatarReal(e.custo)}</Text> : null}
-                {e.proxima_dose ? <Text style={s.metaTxt}>⏭ Próxima: {isoParaDataBR(e.proxima_dose)}</Text> : null}
-                {e.notificacao_ativa ? <Text style={s.metaTxt}>🔔 Lembrete</Text> : null}
+                {Number(e.custo) > 0 ? <Text style={s.metaTxt}>{formatarReal(e.custo)}</Text> : null}
+                {e.proxima_dose ? <Text style={s.metaTxt}>Próxima: {isoParaDataBR(e.proxima_dose)}</Text> : null}
+                {e.notificacao_ativa ? <Text style={s.metaTxt}>Lembrete</Text> : null}
               </View>
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
