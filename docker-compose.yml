@@ -1,12 +1,3 @@
-# Ambiente local completo, sem depender de nada externo:
-#   docker compose up --build
-#
-#   API ........ http://localhost:8000   (docs em /docs)
-#   Mailpit .... http://localhost:8025   (caixa de entrada de teste: mostra os e-mails de recuperação)
-#   Postgres ... localhost:5432          (usuario/senha/banco: petcare)
-#
-# O Mailpit CAPTURA os e-mails (não entrega para o Gmail de verdade) — ótimo para desenvolver.
-# Para e-mail real, defina BREVO_API_KEY (ou SMTP_*) no Back-end/.env e remova o bloco SMTP_* abaixo.
 services:
   db:
     image: postgres:16-alpine
