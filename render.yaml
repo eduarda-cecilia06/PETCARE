@@ -1,5 +1,3 @@
-# Deploy da API no Render (https://render.com): New > Blueprint > aponte para este repositório.
-# Depois, em Environment, preencha os valores marcados com sync:false (DATABASE_URL, BREVO_API_KEY, MAIL_FROM).
 services:
   - type: web
     name: petcare-api

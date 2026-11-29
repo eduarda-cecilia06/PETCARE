@@ -21,8 +21,14 @@ class Settings:
     RESET_CODE_MAX_ATTEMPTS: int = 5
     DEV_EXPOSE_RESET_CODE: bool = _bool("DEV_EXPOSE_RESET_CODE", False)
 
+    MAIL_FROM: str = os.getenv("MAIL_FROM", "")
     BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "")
-    
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", 587))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_STARTTLS: bool = _bool("SMTP_STARTTLS", True)
+
     MAX_IMAGEM_CHARS: int = 14_000_000 
     MAX_FOTOS_POR_PET: int = 50
 
@@ -30,6 +36,6 @@ class Settings:
 settings = Settings()
 
 if not settings.DATABASE_URL:
-    raise RuntimeError("Definida em DATABASE_URL no .env.")
+    raise RuntimeError("Defina DATABASE_URL no .env / nas variáveis de ambiente.")
 if not settings.SECRET_KEY:
-    raise RuntimeError("Definida em SECRET_KEY no .env.")
+    raise RuntimeError("Defina SECRET_KEY no .env / nas variáveis de ambiente.")
