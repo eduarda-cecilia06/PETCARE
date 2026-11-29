@@ -1,20 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, Card, Field, Button, Loading, SectionTitle } from '@/ui/components';
+import { Screen, Card, Field, Button, Loading, PetAvatar, SectionTitle } from '@/ui/components';
 import { colors } from '@/ui/theme';
 import { api, endpointIndisponivel } from '@/services/api';
 import { session } from '@/services/session';
+import { escolherFoto } from '@/services/photos';
 import { cancelarTodos } from '@/services/notifications';
 
-// UC3: Editar Perfil do Tutor • UC4: Excluir Conta (+ sair)
+// UC3: Editar Perfil do Tutor (com foto) • UC4: Excluir Conta (+ sair)
 export function TutorProfile() {
   const router = useRouter();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
-  const [papel, setPapel] = useState<string | undefined>(session.getUsuario()?.papel);
+  const [foto, setFoto] = useState<string | null>(session.getUsuario()?.foto ?? null);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [trocando, setTrocando] = useState(false);
@@ -25,7 +27,7 @@ export function TutorProfile() {
       .then((u) => {
         setNome(u.nome);
         setEmail(u.email);
-        setPapel(u.papel);
+        setFoto(u.foto ?? null);
         session.setUsuario(u);
       })
       .catch((e) => Alert.alert('Erro', e.message))
@@ -44,6 +46,40 @@ export function TutorProfile() {
     } finally {
       setSalvando(false);
     }
+  }
+
+  async function trocarFoto() {
+    const uri = await escolherFoto(true, 'Foto de perfil');
+    if (!uri) return;
+    setEnviandoFoto(true);
+    try {
+      const u = await api.put('/api/usuarios/me/foto', { foto: uri }); // o servidor reduz e guarda a imagem
+      setFoto(u.foto ?? null);
+      session.setUsuario(u);
+    } catch (e: any) {
+      Alert.alert('Erro ao salvar a foto', e.message);
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
+
+  function removerFoto() {
+    Alert.alert('Remover foto', 'Deseja remover a sua foto de perfil?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Remover',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const u = await api.del('/api/usuarios/me/foto');
+            setFoto(u?.foto ?? null);
+            session.setUsuario(u);
+          } catch (e: any) {
+            Alert.alert('Erro', e.message);
+          }
+        },
+      },
+    ]);
   }
 
   async function trocarSenha() {
@@ -101,7 +137,6 @@ export function TutorProfile() {
     { t: 'Notificações', p: '/notifications' },
     { t: 'Relatórios em PDF', p: '/reports' },
     { t: 'Gastos', p: '/expenses' },
-    ...(papel === 'ADMIN' ? [{ t: 'Administração de usuários', p: '/admin-users' }] : []),
   ];
 
   return (
@@ -111,8 +146,21 @@ export function TutorProfile() {
       ) : (
         <>
           <View style={s.top}>
-            <View style={s.avatar}>
-              <Text style={s.initials}>{nome ? nome.trim().substring(0, 2).toUpperCase() : 'PC'}</Text>
+            <Pressable onPress={trocarFoto} disabled={enviandoFoto}>
+              <PetAvatar pet={{ nome: nome || 'Tutor', foto }} size={96} />
+              <View style={s.camBadge}>
+                <Text style={{ fontSize: 10, fontWeight: '800', color: colors.primaryDark }}>{enviandoFoto ? '...' : 'FOTO'}</Text>
+              </View>
+            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
+              <Pressable onPress={trocarFoto} disabled={enviandoFoto}>
+                <Text style={s.photoLink}>{foto ? 'Trocar foto' : 'Adicionar foto'}</Text>
+              </Pressable>
+              {foto ? (
+                <Pressable onPress={removerFoto} disabled={enviandoFoto}>
+                  <Text style={[s.photoLink, { color: colors.danger }]}>Remover</Text>
+                </Pressable>
+              ) : null}
             </View>
             <Text style={s.name}>{nome}</Text>
             <Text style={s.email}>{email}</Text>
@@ -157,8 +205,8 @@ export function TutorProfile() {
 
 const s = StyleSheet.create({
   top: { alignItems: 'center', marginBottom: 18 },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontSize: 30, fontWeight: '800', color: colors.primaryDark },
+  camBadge: { position: 'absolute', right: -2, bottom: -2, width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  photoLink: { color: colors.primary, fontWeight: '700', fontSize: 13 },
   name: { fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 10 },
   email: { fontSize: 13, color: colors.textSoft, marginTop: 2 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 14 },

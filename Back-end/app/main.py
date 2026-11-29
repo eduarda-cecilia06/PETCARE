@@ -8,10 +8,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import migrations, models  # noqa: F401  (models precisa ser importado para registrar as tabelas)
+from . import emailer, migrations, models  
 from .config import settings
 from .database import Base, engine
-from .routers import admin, dashboard, eventos, fotos, notificacoes, pets, relatorios, usuarios
+from .routers import dashboard, eventos, fotos, imagens, notificacoes, pets, relatorios, usuarios
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("petcare")
@@ -19,19 +19,19 @@ log = logging.getLogger("petcare")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)  # cria tabelas que ainda não existem
-    migrations.executar(engine)  # colunas/índices novos e padronização de dados antigos (PostgreSQL)
+    Base.metadata.create_all(bind=engine)  
+    migrations.executar(engine)  
     yield
 
 
 app = FastAPI(
     title="PetCare API",
-    version="3.0.0",
-    description="API REST do PetCare — gestão de saúde e cuidados dos pets. Autenticação via JWT (Bearer).",
+    version="4.0.0",
+    description="API REST do PetCare — gestão de saúde e cuidados dos pets.",
     lifespan=lifespan,
 )
 
-app.add_middleware(GZipMiddleware, minimum_size=1000)  # fotos em base64 comprimem bem
+app.add_middleware(GZipMiddleware, minimum_size=1000) 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -39,11 +39,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (usuarios.router, pets.router, fotos.router, eventos.router, notificacoes.router, relatorios.router, dashboard.router, admin.router):
+for r in (usuarios.router, pets.router, fotos.router, imagens.router, eventos.router, notificacoes.router, relatorios.router, dashboard.router):
     app.include_router(r)
 
 
-# ------------------------------------------------------------------ erros em português
 def _traduzir(err: dict) -> str:
     tipo, msg, ctx = err.get("type", ""), err.get("msg", ""), err.get("ctx") or {}
     if tipo == "missing":
@@ -83,19 +82,17 @@ async def erro_interno(request: Request, exc: Exception):
     log.exception("Erro não tratado em %s %s", request.method, request.url.path)
     return JSONResponse(status_code=500, content={"detail": "Erro interno do servidor. Tente novamente."})
 
-
-# ------------------------------------------------------------------ saúde
 @app.get("/", tags=["Sistema"], include_in_schema=False)
 def raiz():
     return {"api": "PetCare", "versao": app.version, "docs": "/docs"}
 
 
-@app.get("/health", tags=["Sistema"], summary="Verifica API e conexão com o banco")
+@app.get("/health", tags=["Sistema"], summary="Verifica API, banco e provedor de e-mail")
 def health():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        return {"status": "ok", "banco": "ok"}
+        return {"status": "ok", "banco": "ok", "email": emailer.provedor()}
     except Exception:
         log.exception("Falha ao consultar o banco no /health")
         return JSONResponse(status_code=503, content={"status": "erro", "banco": "indisponivel"})

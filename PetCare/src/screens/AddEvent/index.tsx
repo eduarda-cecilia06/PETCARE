@@ -5,7 +5,7 @@ import { Screen, Field, Button, Chip, ChipRow, Loading, Empty } from '@/ui/compo
 import { colors } from '@/ui/theme';
 import { useDados } from '@/services/useDados';
 import { api, endpointIndisponivel } from '@/services/api';
-import { agendarLembrete, cancelarLembrete } from '@/services/notifications';
+import { agendarLembrete, avisarPermissaoNegada, cancelarLembrete } from '@/services/notifications';
 import { TIPOS_EVENTO, TIPO_LABEL, dataBRparaISO, isoParaDataBR, mascaraData, mascaraMoeda, moedaParaNumero, normalizarTipo, parseLocal, chaveDia } from '@/utils/format';
 
 // UC11: Adicionar Evento • UC14: Registrar Gasto • UC15: lembrete (notificação) do evento
@@ -75,17 +75,27 @@ export function AddEvent() {
       const petNome = pets.find((p) => p.id === pet)?.nome;
 
       let aviso = '';
+      let semPermissao = false;
       if (lembrar && proxISO && evId) {
         const quando = parseLocal(proxISO)!;
         const disparo = await agendarLembrete({ id: evId, titulo: corpo.nome, petNome, quando });
-        aviso = disparo ? `\nLembrete agendado para ${disparo.toLocaleDateString('pt-BR')}.` : '\nNão foi possível agendar o lembrete (permissão negada ou notificações desativadas).';
+        semPermissao = !disparo;
+        aviso = disparo ? `\nLembrete agendado para ${disparo.toLocaleDateString('pt-BR')}.` : '\nO evento foi salvo, mas o lembrete NÃO foi agendado: as notificações estão desativadas para o PetCare.';
         // registra a Notificacao no servidor (se o endpoint existir) — sem bloquear o fluxo
         if (disparo) api.post('/api/notificacoes', { mensagem: `${corpo.nome}${petNome ? ' - ' + petNome : ''}`, data_agendada: disparo.toISOString(), evento_id: evId }).catch(() => {});
       } else if (evId) {
         await cancelarLembrete(evId);
       }
 
-      Alert.alert('Pronto!', (editando ? 'Evento atualizado.' : 'Evento registrado!') + aviso, [{ text: 'OK', onPress: () => router.back() }]);
+      Alert.alert('Pronto!', (editando ? 'Evento atualizado.' : 'Evento registrado!') + aviso, [
+        {
+          text: 'OK',
+          onPress: () => {
+            router.back();
+            if (semPermissao) setTimeout(() => avisarPermissaoNegada(), 400); // leva o tutor às configurações para ligar as notificações
+          },
+        },
+      ]);
     } catch (e: any) {
       Alert.alert('Erro ao salvar evento', endpointIndisponivel(e) ? 'O servidor ainda não tem este endpoint (edição de evento).' : e.message);
     } finally {

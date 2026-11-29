@@ -1,0 +1,45 @@
+# Ambiente local completo, sem depender de nada externo:
+#   docker compose up --build
+#
+#   API ........ http://localhost:8000   (docs em /docs)
+#   Mailpit .... http://localhost:8025   (caixa de entrada de teste: mostra os e-mails de recuperação)
+#   Postgres ... localhost:5432          (usuario/senha/banco: petcare)
+#
+# O Mailpit CAPTURA os e-mails (não entrega para o Gmail de verdade) — ótimo para desenvolver.
+# Para e-mail real, defina BREVO_API_KEY (ou SMTP_*) no Back-end/.env e remova o bloco SMTP_* abaixo.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: petcare
+      POSTGRES_PASSWORD: petcare
+      POSTGRES_DB: petcare
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petcare"]
+      interval: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025", "1025:1025"]
+
+  api:
+    build: ./Back-end
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+    env_file:
+      - path: ./Back-end/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://petcare:petcare@db:5432/petcare
+      SECRET_KEY: chave-local-de-desenvolvimento-troque-em-producao
+      MAIL_FROM: PetCare <petcare@localhost>
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "false"
+
+volumes:
+  pgdata:

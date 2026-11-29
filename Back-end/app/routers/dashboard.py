@@ -9,7 +9,7 @@ from .. import models, schemas, security
 from ..database import get_db
 from ..deps import get_usuario_atual
 
-router = APIRouter(prefix="/api", tags=["Dashboard e gastos (UC14, UC16)"])
+router = APIRouter(prefix="/api", tags=["Dashboard e gastos"])
 
 
 def _eventos_do_usuario(db: Session, usuario: models.Usuario):
@@ -21,7 +21,7 @@ def _eventos_do_usuario(db: Session, usuario: models.Usuario):
     )
 
 
-@router.get("/dashboard", summary="UC16 — Resumo para o painel inicial")
+@router.get("/dashboard", summary="Resumo para o painel inicial")
 def dashboard(db: Session = Depends(get_db), usuario: models.Usuario = Depends(get_usuario_atual)):
     agora = security.agora()
     inicio_mes = datetime(agora.year, agora.month, 1)
@@ -31,7 +31,6 @@ def dashboard(db: Session = Depends(get_db), usuario: models.Usuario = Depends(g
     total_gastos = sum(float(e.custo or 0) for e in eventos)
     gastos_mes = sum(float(e.custo or 0) for e in eventos if e.data >= inicio_mes)
 
-    # próximo compromisso de cada evento: a própria data (se futura) ou a próxima dose
     futuros = []
     for e in eventos:
         quando = e.data if e.data >= agora else (e.proxima_dose if e.proxima_dose and e.proxima_dose >= agora else None)
@@ -51,7 +50,7 @@ def dashboard(db: Session = Depends(get_db), usuario: models.Usuario = Depends(g
     }
 
 
-@router.get("/gastos/resumo", summary="UC14 — Resumo de gastos por tipo, pet e mês")
+@router.get("/gastos/resumo", summary="Resumo de gastos por tipo, pet e mês")
 def resumo_gastos(
     inicio: Optional[date] = None,
     fim: Optional[date] = None,

@@ -13,7 +13,6 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def agora() -> datetime:
-    """Data/hora atual em UTC, sem fuso (mesmo formato guardado no banco)."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -28,11 +27,10 @@ def gerar_hash_senha(senha: str) -> str:
     return pwd_context.hash(senha)
 
 
-def criar_token_acesso(usuario_id: int, papel: str = "TUTOR") -> str:
+def criar_token_acesso(usuario_id: int) -> str:
     agora_utc = datetime.now(timezone.utc)
     payload = {
         "sub": str(usuario_id),
-        "papel": papel,  # informativo; a autorização confere o papel no banco (deps.exigir_papel)
         "iat": agora_utc,
         "exp": agora_utc + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     }
@@ -45,8 +43,6 @@ def verificar_token(token: str) -> Optional[dict]:
     except JWTError:
         return None
 
-
-# ---- código de recuperação de senha ----
 def gerar_codigo() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 

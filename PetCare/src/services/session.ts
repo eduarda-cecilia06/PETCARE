@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Sessão do tutor logado. O token fica em memória (para o api.ts ler rápido)
 // e também no armazenamento do aparelho, para o login continuar ao reabrir o app.
 type Listener = () => void;
-type Usuario = { id?: number; nome: string; email: string; papel?: string } | null;
+type Usuario = { id?: number; nome: string; email: string; foto?: string | null } | null;
 
 const CHAVE = 'petcare:sessao';
 

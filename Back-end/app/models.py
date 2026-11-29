@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import expression, func
 
@@ -13,7 +13,7 @@ class Usuario(Base):
     nome = Column(String(100), nullable=False)
     email = Column(String(100), unique=True, nullable=False)
     senha_hash = Column(String(255), nullable=False)
-    papel = Column(String(20), nullable=False, server_default="TUTOR")  # RBAC: TUTOR | ADMIN
+    foto = Column(Text)  
     data_cadastro = Column(DateTime, server_default=func.now())
 
     pets = relationship("Pet", back_populates="tutor", cascade="all, delete-orphan")
@@ -66,7 +66,6 @@ class Evento(Base):
 
 
 class FotoPet(Base):
-    """UC9/UC10 — galeria de fotos do pet."""
     __tablename__ = "fotos_pet"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -79,14 +78,13 @@ class FotoPet(Base):
 
 
 class Notificacao(Base):
-    """UC15 — lembretes vinculados a um evento."""
     __tablename__ = "notificacoes"
 
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
     evento_id = Column(Integer, ForeignKey("eventos.id", ondelete="CASCADE"), index=True)
     mensagem = Column(String(255), nullable=False)
-    data_agendada = Column(DateTime, nullable=False)  # UTC
+    data_agendada = Column(DateTime, nullable=False)   
     lida = Column(Boolean, nullable=False, server_default=expression.false())
 
     usuario = relationship("Usuario", back_populates="notificacoes")
@@ -94,7 +92,6 @@ class Notificacao(Base):
 
 
 class Relatorio(Base):
-    """UC18/UC19 — registro dos relatórios PDF gerados e com quem foram compartilhados."""
     __tablename__ = "relatorios"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -112,7 +109,6 @@ class Relatorio(Base):
 
 
 class CodigoRecuperacao(Base):
-    """UC5 — código de 6 dígitos (guardado só como hash) para redefinir a senha."""
     __tablename__ = "codigos_recuperacao"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -123,3 +119,13 @@ class CodigoRecuperacao(Base):
     criado_em = Column(DateTime, server_default=func.now())
 
     usuario = relationship("Usuario", back_populates="codigos_recuperacao")
+
+
+class Imagem(Base):
+    __tablename__ = "imagens"
+
+    id = Column(String(32), primary_key=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
+    conteudo = Column(LargeBinary, nullable=False)
+    mime = Column(String(40), nullable=False, server_default="image/jpeg")
+    criado_em = Column(DateTime, server_default=func.now())

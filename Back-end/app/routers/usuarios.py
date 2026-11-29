@@ -1,15 +1,18 @@
+import logging
 from datetime import timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .. import emailer, models, schemas, security
+from .. import emailer, imagens, models, schemas, security
 from ..config import settings
 from ..database import get_db
 from ..deps import get_usuario_atual
 
-router = APIRouter(prefix="/api/usuarios", tags=["Conta (UC1–UC5)"])
+log = logging.getLogger("petcare.usuarios")
+
+router = APIRouter(prefix="/api/usuarios", tags=["Conta"])
 
 MSG_RECUPERACAO = "Se o e-mail estiver cadastrado, enviaremos um código de 6 dígitos para redefinir a senha."
 
@@ -18,24 +21,23 @@ def _por_email(db: Session, email: str):
     return db.query(models.Usuario).filter(func.lower(models.Usuario.email) == email.lower()).first()
 
 
-@router.post("", response_model=schemas.UsuarioResponse, status_code=201, summary="UC1 — Cadastrar tutor")
+@router.post("", response_model=schemas.UsuarioResponse, status_code=201, summary="Cadastrar tutor")
 def cadastrar(dados: schemas.UsuarioCreate, db: Session = Depends(get_db)):
     if _por_email(db, dados.email):
         raise HTTPException(status_code=400, detail="E-mail já cadastrado")
-    papel = "ADMIN" if dados.email in settings.ADMIN_EMAILS else "TUTOR"
-    usuario = models.Usuario(nome=dados.nome, email=dados.email, senha_hash=security.gerar_hash_senha(dados.senha), papel=papel)
+    usuario = models.Usuario(nome=dados.nome, email=dados.email, senha_hash=security.gerar_hash_senha(dados.senha))
     db.add(usuario)
     db.commit()
     db.refresh(usuario)
     return usuario
 
 
-@router.post("/login", response_model=schemas.TokenResponse, summary="UC2 — Fazer login (JWT)")
+@router.post("/login", response_model=schemas.TokenResponse, summary="Fazer login")
 def login(dados: schemas.LoginRequest, db: Session = Depends(get_db)):
     usuario = _por_email(db, dados.email)
     if not usuario or not security.verificar_senha(dados.senha, usuario.senha_hash):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
-    return {"access_token": security.criar_token_acesso(usuario.id, usuario.papel), "token_type": "bearer"}
+    return {"access_token": security.criar_token_acesso(usuario.id), "token_type": "bearer"}
 
 
 @router.get("/me", response_model=schemas.UsuarioResponse, summary="Dados do tutor logado")
@@ -43,7 +45,7 @@ def obter_me(usuario: models.Usuario = Depends(get_usuario_atual)):
     return usuario
 
 
-@router.put("/me", response_model=schemas.UsuarioResponse, summary="UC3 — Editar perfil do tutor")
+@router.put("/me", response_model=schemas.UsuarioResponse, summary="Editar perfil do tutor")
 def editar_me(
     dados: schemas.UsuarioUpdate,
     db: Session = Depends(get_db),
@@ -56,17 +58,44 @@ def editar_me(
     usuario.email = dados.email
     db.commit()
     db.refresh(usuario)
-    return usuario  # o token usa o id, então continua válido mesmo se o e-mail mudou
+    return usuario  
 
 
-@router.delete("/me", status_code=204, summary="UC4 — Excluir conta (e todos os dados)")
+@router.delete("/me", status_code=204, summary="Excluir conta")
 def excluir_me(db: Session = Depends(get_db), usuario: models.Usuario = Depends(get_usuario_atual)):
-    db.delete(usuario)  # cascata: pets, eventos, fotos, notificações, relatórios e códigos
+    db.query(models.Imagem).filter(models.Imagem.usuario_id == usuario.id).delete(synchronize_session=False)
+    db.delete(usuario)  
     db.commit()
     return Response(status_code=204)
 
 
-@router.put("/me/senha", response_model=schemas.Mensagem, summary="Alterar senha (logado)")
+@router.put("/me/foto", response_model=schemas.UsuarioResponse, summary="Definir/trocar a foto de perfil do tutor")
+def definir_foto(
+    dados: schemas.FotoUsuario,
+    db: Session = Depends(get_db),
+    usuario: models.Usuario = Depends(get_usuario_atual),
+):
+    antiga = usuario.foto
+    nova = imagens.salvar(db, usuario.id, dados.foto)
+    usuario.foto = nova
+    if antiga and antiga != nova:
+        imagens.apagar(db, usuario.id, antiga)
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
+
+@router.delete("/me/foto", response_model=schemas.UsuarioResponse, summary="Remover a foto de perfil do tutor")
+def remover_foto(db: Session = Depends(get_db), usuario: models.Usuario = Depends(get_usuario_atual)):
+    antiga = usuario.foto
+    usuario.foto = None
+    imagens.apagar(db, usuario.id, antiga)
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
+
+@router.put("/me/senha", response_model=schemas.Mensagem, summary="Alterar senha")
 def alterar_senha(
     dados: schemas.AlterarSenha,
     db: Session = Depends(get_db),
@@ -78,22 +107,19 @@ def alterar_senha(
     db.commit()
     return {"detail": "Senha alterada com sucesso"}
 
-
-# ------------------------------------------------------------------ UC5 — Recuperar senha
 @router.post(
     "/recuperar-senha/solicitar",
     response_model=schemas.Mensagem,
-    summary="UC5 (passo 1) — Enviar código de recuperação por e-mail",
+    summary="Enviar código de recuperação por e-mail",
 )
-def solicitar_recuperacao(
-    dados: schemas.SolicitarRecuperacao,
-    tarefas: BackgroundTasks,
-    db: Session = Depends(get_db),
-):
+def solicitar_recuperacao(dados: schemas.SolicitarRecuperacao, db: Session = Depends(get_db)):
+    if not emailer.configurado() and not settings.DEV_EXPOSE_RESET_CODE:
+        raise HTTPException(status_code=503, detail="O envio de e-mails não está configurado no servidor. Avise o administrador do app.")
+
     resposta = {"detail": MSG_RECUPERACAO}
     usuario = _por_email(db, dados.email)
     if not usuario:
-        return resposta  # mesma resposta: não revela se o e-mail existe
+        return resposta  
 
     ultimo = (
         db.query(models.CodigoRecuperacao)
@@ -102,7 +128,7 @@ def solicitar_recuperacao(
         .first()
     )
     if ultimo and ultimo.criado_em and security.agora() - ultimo.criado_em < timedelta(seconds=60):
-        return resposta  # no máximo 1 pedido por minuto
+        return resposta  
 
     db.query(models.CodigoRecuperacao).filter(models.CodigoRecuperacao.usuario_id == usuario.id).delete()
     codigo = security.gerar_codigo()
@@ -116,7 +142,14 @@ def solicitar_recuperacao(
     )
     db.commit()
 
-    tarefas.add_task(emailer.enviar_codigo_recuperacao, usuario.email, usuario.nome, codigo)
+    if emailer.configurado():
+        try:
+            emailer.enviar_codigo_recuperacao(usuario.email, usuario.nome, codigo)
+        except emailer.FalhaEnvio:
+            log.exception("Falha ao enviar o código de recuperação para %s", usuario.email)
+            db.query(models.CodigoRecuperacao).filter(models.CodigoRecuperacao.usuario_id == usuario.id).delete()
+            db.commit()
+            raise HTTPException(status_code=502, detail="Não foi possível enviar o e-mail agora. Tente novamente em instantes.")
     if settings.DEV_EXPOSE_RESET_CODE:
         resposta["codigo_dev"] = codigo
     return resposta
@@ -125,7 +158,7 @@ def solicitar_recuperacao(
 @router.post(
     "/recuperar-senha/redefinir",
     response_model=schemas.Mensagem,
-    summary="UC5 (passo 2) — Redefinir a senha com o código recebido",
+    summary="Redefinir a senha com o código recebido",
 )
 def redefinir_senha(dados: schemas.RedefinirSenha, db: Session = Depends(get_db)):
     invalido = HTTPException(status_code=400, detail="Código inválido ou expirado")
