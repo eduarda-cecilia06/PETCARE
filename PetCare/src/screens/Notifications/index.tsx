@@ -3,6 +3,8 @@ import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Screen, Card, Button, Chip, ChipRow, SectionTitle, Empty, Loading } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { api } from '@/services/api';
+import type { Notificacao } from '@/services/types';
 import { useDados } from '@/services/useDados';
 import { ConfigNotificacao, agendarLembrete, cancelarTodos, lerConfig, lerLidas, marcarLida, notificacaoTeste, pedirPermissao, salvarConfig } from '@/services/notifications';
 import { isoParaDataBR, parseLocal } from '@/utils/format';
@@ -20,11 +22,13 @@ export function Notifications() {
   const [cfg, setCfg] = useState<ConfigNotificacao>({ ativas: true, antecedenciaDias: 1 });
   const [lidas, setLidas] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [servidor, setServidor] = useState<Notificacao[]>([]); // Notificacao persistida no back-end (UC15)
 
   useFocusEffect(
     useCallback(() => {
       lerConfig().then(setCfg);
       lerLidas().then(setLidas);
+      api.get('/api/notificacoes').then((l: Notificacao[]) => setServidor(l || [])).catch(() => {});
     }, [])
   );
 
@@ -68,9 +72,15 @@ export function Notifications() {
     Alert.alert(ok ? 'Enviado' : 'Sem permissão', ok ? 'Você deve receber a notificação em instantes.' : 'Permita as notificações do PetCare nas configurações do aparelho.');
   }
 
-  async function ler(id: string) {
-    await marcarLida(id);
+  async function ler(eventoId: number) {
+    const id = `ev-${eventoId}`;
+    await marcarLida(id); // cópia local (funciona mesmo sem conexão)
     setLidas((l) => [...l, id]);
+    const n = servidor.find((x) => x.evento_id === eventoId);
+    if (n) {
+      setServidor((l) => l.map((x) => (x.id === n.id ? { ...x, lida: true } : x)));
+      api.patch(`/api/notificacoes/${n.id}/lida`).catch(() => {});
+    }
   }
 
   return (
@@ -108,14 +118,15 @@ export function Notifications() {
       ) : (
         lembretes.map((e) => {
           const id = `ev-${e.id}`;
-          const lida = lidas.includes(id);
+          const noServidor = servidor.find((x) => x.evento_id === e.id);
+          const lida = noServidor ? noServidor.lida : lidas.includes(id);
           return (
             <Card key={id} style={[{ flexDirection: 'row', alignItems: 'center', padding: 12 }, lida && { opacity: 0.6 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{e.nome}</Text>
                 <Text style={s.sub}>{e.petNome} • {isoParaDataBR(e.proxima_dose)}</Text>
               </View>
-              {lida ? <Text style={s.sub}>Lida</Text> : <Button label="Marcar lida" small variant="soft" onPress={() => ler(id)} />}
+              {lida ? <Text style={s.sub}>Lida</Text> : <Button label="Marcar lida" small variant="soft" onPress={() => ler(e.id)} />}
             </Card>
           );
         })

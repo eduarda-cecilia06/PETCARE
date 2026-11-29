@@ -21,6 +21,7 @@ export function Reports() {
   const [fim, setFim] = useState('');
   const [gerando, setGerando] = useState(false);
   const [arquivo, setArquivo] = useState<string | null>(null);
+  const [relatorioId, setRelatorioId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!pet && pets.length > 0) setPet(pets[0].id);
@@ -52,20 +53,27 @@ export function Reports() {
     setGerando(true);
     try {
       let uri = arquivo;
+      let relId = relatorioId;
       if (!uri || !compartilhar) {
         uri = await gerarPdf({ pet: petSel, eventos: evPet, inicio: intervalo.inicio, fim: intervalo.fim, tutor: session.getUsuario()?.nome });
         setArquivo(uri);
-        // registra o Relatorio no servidor (se o endpoint existir) — sem bloquear o fluxo
-        api
-          .post('/api/relatorios', {
+        // UC18: registra o relatório no servidor (se falhar, o PDF continua funcionando)
+        try {
+          const rel = await api.post('/api/relatorios', {
             titulo: `Relatório de ${petSel.nome}`,
             pet_id: petSel.id,
             periodo_inicio: intervalo.inicio ? chaveDia(intervalo.inicio) : null,
             periodo_fim: intervalo.fim ? chaveDia(intervalo.fim) : null,
-          })
-          .catch(() => {});
+          });
+          relId = rel?.id ?? null;
+        } catch {
+          relId = null;
+        }
+        setRelatorioId(relId);
       }
       await compartilharPdf(uri);
+      // UC19: registra no servidor que o relatório foi compartilhado com o veterinário
+      if (compartilhar && relId) api.post(`/api/relatorios/${relId}/compartilhar`, { destinatario: 'Veterinário' }).catch(() => {});
     } catch (e: any) {
       Alert.alert('Erro ao gerar relatório', e.message || 'Tente novamente.');
     } finally {
