@@ -28,10 +28,11 @@ def gerar_hash_senha(senha: str) -> str:
     return pwd_context.hash(senha)
 
 
-def criar_token_acesso(usuario_id: int) -> str:
+def criar_token_acesso(usuario_id: int, papel: str = "TUTOR") -> str:
     agora_utc = datetime.now(timezone.utc)
     payload = {
         "sub": str(usuario_id),
+        "papel": papel,  # informativo; a autorização confere o papel no banco (deps.exigir_papel)
         "iat": agora_utc,
         "exp": agora_utc + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     }

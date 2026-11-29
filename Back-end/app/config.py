@@ -19,6 +19,9 @@ class Settings:
 
     CORS_ORIGINS: list[str] = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 
+    # RBAC: e-mails (separados por vírgula) que viram ADMIN ao cadastrar / ao iniciar a API
+    ADMIN_EMAILS: list[str] = [e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()]
+
     # Recuperação de senha
     RESET_CODE_EXPIRE_MINUTES: int = int(os.getenv("RESET_CODE_EXPIRE_MINUTES", 15))
     RESET_CODE_MAX_ATTEMPTS: int = 5

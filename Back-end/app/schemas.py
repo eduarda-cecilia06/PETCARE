@@ -76,6 +76,7 @@ class UsuarioResponse(ORM):
     id: int
     nome: str
     email: str
+    papel: str = "TUTOR"
     data_cadastro: Optional[datetime] = None
 
 
@@ -250,3 +251,17 @@ class RelatorioResponse(ORM):
     arquivo_url: Optional[str] = None
     compartilhado_com: Optional[str] = None
     data_geracao: Optional[datetime] = None
+
+
+# ===================================================================== Administração (RBAC)
+class AdminUsuarioResponse(ORM):
+    id: int
+    nome: str
+    email: str
+    papel: str
+    data_cadastro: Optional[datetime] = None
+    total_pets: int = 0
+
+
+class AlterarPapel(BaseModel):
+    papel: str = Field(pattern=r"^(TUTOR|ADMIN)$")
