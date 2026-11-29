@@ -35,8 +35,8 @@ export function ForgotPassword() {
         <Text style={{ color: '#1e3a8a', fontSize: 13, lineHeight: 19 }}>Informe o e-mail cadastrado e escolha uma nova senha para voltar a acessar seus pets.</Text>
       </Card>
       <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-      <Field label="Nova senha" value={nova} onChangeText={setNova} placeholder="Mínimo 6 caracteres" secureTextEntry autoCapitalize="none" />
-      <Field label="Confirmar nova senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" secureTextEntry autoCapitalize="none" />
+      <Field label="Nova senha" value={nova} onChangeText={setNova} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" />
+      <Field label="Confirmar nova senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" senha autoCapitalize="none" />
       <Button label="Redefinir senha" onPress={redefinir} loading={loading} style={{ marginTop: 8 }} />
     </Screen>
   );

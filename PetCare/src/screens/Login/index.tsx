@@ -1,17 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, Field, Button } from '@/ui/components';
+import { Screen, Field, Button, Loading } from '@/ui/components';
 import { colors } from '@/ui/theme';
-import { api } from '@/services/api';
+import { ApiError, api } from '@/services/api';
 import { session } from '@/services/session';
 
 export function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [ver, setVer] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [verificando, setVerificando] = useState(true);
+
+  // Ao abrir o app: se há uma sessão salva no aparelho, confere se ainda vale e entra direto.
+  useEffect(() => {
+    let ativo = true;
+    (async () => {
+      const temSessao = await session.restaurar();
+      if (!temSessao) {
+        if (ativo) setVerificando(false);
+        return;
+      }
+      session.setRestaurando(true);
+      try {
+        const u = await api.get('/api/usuarios/me');
+        session.setUsuario(u);
+        router.replace('/dashboard');
+      } catch (e) {
+        // token expirado/inválido: pede login de novo (se foi só falha de conexão, mantém a sessão salva)
+        if (e instanceof ApiError && e.status === 401) session.clear();
+        if (ativo) setVerificando(false);
+      } finally {
+        session.setRestaurando(false);
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, [router]);
 
   async function entrar() {
     if (!email.trim() || !senha.trim()) {
@@ -33,6 +60,20 @@ export function Login() {
     }
   }
 
+  if (verificando) {
+    return (
+      <Screen center>
+        <View style={s.hero}>
+          <View style={s.logo}>
+            <Text style={{ fontSize: 40, fontWeight: '800', color: colors.primaryDark }}>P</Text>
+          </View>
+          <Text style={s.brand}>PetCare</Text>
+        </View>
+        <Loading text="Entrando..." />
+      </Screen>
+    );
+  }
+
   return (
     <Screen center>
       <View style={s.hero}>
@@ -45,12 +86,9 @@ export function Login() {
       </View>
 
       <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-      <Field label="Senha" value={senha} onChangeText={setSenha} placeholder="••••••••" secureTextEntry={!ver} autoCapitalize="none" onSubmitEditing={entrar} />
+      <Field label="Senha" value={senha} onChangeText={setSenha} placeholder="••••••••" senha autoCapitalize="none" onSubmitEditing={entrar} />
 
       <View style={s.row}>
-        <Pressable onPress={() => setVer(!ver)}>
-          <Text style={s.link}>{ver ? 'Ocultar senha' : 'Mostrar senha'}</Text>
-        </Pressable>
         <Pressable onPress={() => router.push('/forgot-password')}>
           <Text style={s.link}>Esqueceu a senha?</Text>
         </Pressable>
@@ -74,7 +112,7 @@ const s = StyleSheet.create({
   brand: { marginTop: 10, fontSize: 30, fontWeight: '800', color: colors.primaryDark },
   title: { marginTop: 14, fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { marginTop: 4, fontSize: 13, color: colors.textSoft, textAlign: 'center' },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', justifyContent: 'flex-end' },
   link: { color: colors.primary, fontSize: 13, fontWeight: '600' },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 26 },
   footerTxt: { color: colors.textSoft, fontSize: 13 },
