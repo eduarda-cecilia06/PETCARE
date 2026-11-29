@@ -22,7 +22,8 @@ def _por_email(db: Session, email: str):
 def cadastrar(dados: schemas.UsuarioCreate, db: Session = Depends(get_db)):
     if _por_email(db, dados.email):
         raise HTTPException(status_code=400, detail="E-mail já cadastrado")
-    usuario = models.Usuario(nome=dados.nome, email=dados.email, senha_hash=security.gerar_hash_senha(dados.senha))
+    papel = "ADMIN" if dados.email in settings.ADMIN_EMAILS else "TUTOR"
+    usuario = models.Usuario(nome=dados.nome, email=dados.email, senha_hash=security.gerar_hash_senha(dados.senha), papel=papel)
     db.add(usuario)
     db.commit()
     db.refresh(usuario)
@@ -34,7 +35,7 @@ def login(dados: schemas.LoginRequest, db: Session = Depends(get_db)):
     usuario = _por_email(db, dados.email)
     if not usuario or not security.verificar_senha(dados.senha, usuario.senha_hash):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
-    return {"access_token": security.criar_token_acesso(usuario.id), "token_type": "bearer"}
+    return {"access_token": security.criar_token_acesso(usuario.id, usuario.papel), "token_type": "bearer"}
 
 
 @router.get("/me", response_model=schemas.UsuarioResponse, summary="Dados do tutor logado")

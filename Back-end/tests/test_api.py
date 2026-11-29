@@ -240,3 +240,23 @@ def test_dashboard_e_resumo_de_gastos(client):
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["banco"] == "ok"
+
+
+def test_rbac_admin_x_tutor(client):
+    tutor = autenticar(client, email="tutor@teste.com")
+    admin = autenticar(client, email="admin@teste.com", nome="Admin")
+    assert client.get("/api/usuarios/me", headers=admin).json()["papel"] == "ADMIN"
+    assert client.get("/api/usuarios/me", headers=tutor).json()["papel"] == "TUTOR"
+
+    # tutor comum e requisição sem token não acessam a área administrativa
+    assert client.get("/api/admin/usuarios", headers=tutor).status_code == 403
+    assert client.get("/api/admin/usuarios").status_code == 401
+
+    lista = client.get("/api/admin/usuarios", headers=admin)
+    assert lista.status_code == 200 and len(lista.json()) == 2
+
+    alvo = next(u for u in lista.json() if u["email"] == "tutor@teste.com")
+    assert client.put(f"/api/admin/usuarios/{alvo['id']}/papel", json={"papel": "XYZ"}, headers=admin).status_code == 422
+    assert client.delete(f"/api/admin/usuarios/{alvo['id']}", headers=admin).status_code == 204
+    adm = next(u for u in lista.json() if u["email"] == "admin@teste.com")
+    assert client.delete(f"/api/admin/usuarios/{adm['id']}", headers=admin).status_code == 400  # não exclui a si mesmo
