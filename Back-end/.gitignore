@@ -5,3 +5,6 @@ __pycache__/
 
 # Variáveis de ambiente (onde ficam as senhas do banco)
 .env
+# testes
+*.db
+.pytest_cache/
