@@ -9,10 +9,10 @@ import { ESPECIE_LABEL, calcularIdade, normalizarEspecie } from '@/utils/format'
 // Lista de pets (entrada para UC6 cadastrar, UC7 editar, UC8 excluir e UC10 galeria)
 export function PetList() {
   const router = useRouter();
-  const { pets, eventos, loading, erro, recarregar } = useDados();
+  const { pets, eventos, loading, refreshing, erro, recarregar, atualizar } = useDados();
 
   return (
-    <Screen nav="pets" title="Meus Pets" subtitle={loading ? '' : `${pets.length} cadastrado(s)`} right={<Button label="+ Novo" small onPress={() => router.push('/pet-form')} />}>
+    <Screen nav="pets" onRefresh={atualizar} refreshing={refreshing} title="Meus Pets" subtitle={loading ? '' : `${pets.length} cadastrado(s)`} right={<Button label="+ Novo" small onPress={() => router.push('/pet-form')} />}>
       {erro ? <ErrorBox message={erro} onRetry={recarregar} /> : null}
       {loading ? (
         <Loading text="Carregando pets..." />

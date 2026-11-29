@@ -12,10 +12,11 @@ import { TIPOS_EVENTO, TIPO_LABEL, formatarReal, isoParaDataBR, normalizarTipo }
 // UC12: Visualizar Histórico • UC13: Filtrar Eventos
 export function EventList() {
   const router = useRouter();
-  const { pets, eventos, loading, erro, recarregar } = useDados();
+  const { pets, eventos, loading, refreshing, erro, recarregar, atualizar } = useDados();
   const [tipo, setTipo] = useState<string>('TODOS');
   const [petId, setPetId] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
+  const [excluindoId, setExcluindoId] = useState<number | null>(null);
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -35,12 +36,15 @@ export function EventList() {
         text: 'Excluir',
         style: 'destructive',
         onPress: async () => {
+          setExcluindoId(e.id);
           try {
             await api.del(`/api/eventos/${e.id}`);
             await cancelarLembrete(e.id);
             recarregar();
           } catch (err: any) {
             Alert.alert('Erro ao excluir', endpointIndisponivel(err) ? 'O servidor ainda não tem o endpoint DELETE /api/eventos/{id}.' : err.message);
+          } finally {
+            setExcluindoId(null);
           }
         },
       },
@@ -48,7 +52,7 @@ export function EventList() {
   }
 
   return (
-    <Screen nav="events" title="Histórico" subtitle={loading ? '' : `${filtrados.length} evento(s) • ${formatarReal(total)}`} right={<Button label="+ Evento" small onPress={() => router.push('/add-event')} />}>
+    <Screen nav="events" onRefresh={atualizar} refreshing={refreshing} title="Histórico" subtitle={loading ? '' : `${filtrados.length} evento(s) • ${formatarReal(total)}`} right={<Button label="+ Evento" small onPress={() => router.push('/add-event')} />}>
       {erro ? <ErrorBox message={erro} onRetry={recarregar} /> : null}
 
       <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar por nome, pet ou observação" placeholderTextColor={colors.muted} style={s.search} />
@@ -103,7 +107,7 @@ export function EventList() {
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 <Button label="Editar" small variant="soft" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/add-event', params: { eventId: String(e.id) } } as any)} />
-                <Button label="Excluir" small variant="outline" style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={() => excluir(e)} />
+                <Button label="Excluir" small variant="outline" style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={() => excluir(e)} loading={excluindoId === e.id} />
               </View>
             </Card>
           );

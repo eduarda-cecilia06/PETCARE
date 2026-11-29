@@ -1,13 +1,20 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from './api';
+import { session } from './session';
 import type { Evento, Pet } from './types';
+
+// Cache em memória: as telas abrem na hora com os últimos dados e atualizam em segundo plano.
+let cache: { token: string | null; pets: Pet[]; eventos: Evento[] } | null = null;
 
 /* Carrega pets + eventos de todos os pets do tutor. Recarrega toda vez que a tela ganha foco. */
 export function useDados() {
-  const [pets, setPets] = useState<Pet[]>([]);
-  const [eventos, setEventos] = useState<Evento[]>([]);
-  const [loading, setLoading] = useState(true);
+  const inicial = cache && cache.token === session.getToken() ? cache : null;
+
+  const [pets, setPets] = useState<Pet[]>(inicial?.pets ?? []);
+  const [eventos, setEventos] = useState<Evento[]>(inicial?.eventos ?? []);
+  const [loading, setLoading] = useState(!inicial);
+  const [refreshing, setRefreshing] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
@@ -24,8 +31,10 @@ export function useDados() {
           }
         })
       );
+      const todos = grupos.flat();
+      cache = { token: session.getToken(), pets: listaPets, eventos: todos };
       setPets(listaPets);
-      setEventos(grupos.flat());
+      setEventos(todos);
     } catch (e: any) {
       setErro(e.message || 'Falha ao carregar os dados.');
     } finally {
@@ -33,11 +42,18 @@ export function useDados() {
     }
   }, []);
 
+  /* Usado pelo gesto de puxar a lista para atualizar. */
+  const atualizar = useCallback(async () => {
+    setRefreshing(true);
+    await recarregar();
+    setRefreshing(false);
+  }, [recarregar]);
+
   useFocusEffect(
     useCallback(() => {
       recarregar();
     }, [recarregar])
   );
 
-  return { pets, eventos, loading, erro, recarregar };
+  return { pets, eventos, loading, refreshing, erro, recarregar, atualizar };
 }

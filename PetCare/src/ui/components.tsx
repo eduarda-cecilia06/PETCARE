@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +19,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, radius, shadow } from './theme';
+
 
 
 export type NavKey = 'home' | 'pets' | 'calendar' | 'events' | 'profile';
@@ -54,6 +56,23 @@ export function BottomNav({ active }: { active: NavKey }) {
   );
 }
 
+
+
+type ScreenProps = {
+  title?: string;
+  subtitle?: string;
+  back?: boolean | (() => void);
+  right?: ReactNode;
+  nav?: NavKey;
+  scroll?: boolean;
+  center?: boolean;
+  children: ReactNode;
+  contentStyle?: ViewStyle;
+  onRefresh?: () => void | Promise<void>;
+  refreshing?: boolean;
+};
+
+/* Informa se o teclado está aberto (usado para esconder a barra inferior e liberar espaço) */
 function useTecladoAberto() {
   const [aberto, setAberto] = useState(false);
   useEffect(() => {
@@ -68,20 +87,7 @@ function useTecladoAberto() {
   return aberto;
 }
 
-
-type ScreenProps = {
-  title?: string;
-  subtitle?: string;
-  back?: boolean | (() => void);
-  right?: ReactNode;
-  nav?: NavKey;
-  scroll?: boolean;
-  center?: boolean;
-  children: ReactNode;
-  contentStyle?: ViewStyle;
-};
-
-export function Screen({ title, subtitle, back, right, nav, scroll = true, center, children, contentStyle }: ScreenProps) {
+export function Screen({ title, subtitle, back, right, nav, scroll = true, center, children, contentStyle, onRefresh, refreshing }: ScreenProps) {
   const router = useRouter();
   const tecladoAberto = useTecladoAberto();
   const onBack = typeof back === 'function' ? back : () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
@@ -111,8 +117,10 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
         </View>
       ) : null}
 
+      {/* behavior="padding" nas DUAS plataformas: no Android moderno (edge-to-edge) a janela não redimensiona sozinha */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {scroll ? (
+          // flex:1 no ScrollView é o que garante a rolagem funcionando
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={[s.scrollContent, center && { flexGrow: 1, justifyContent: 'center' }, contentStyle]}
@@ -120,6 +128,7 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
+            refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} /> : undefined}
           >
             {children}
           </ScrollView>
@@ -188,13 +197,22 @@ const btnVariants = {
   ghost: { bg: 'transparent', fg: colors.textSoft, border: 'transparent' },
 };
 
-export function Field({ label, hint, style, ...rest }: TextInputProps & { label: string; hint?: string }) {
+export function Field({ label, hint, style, senha, ...rest }: TextInputProps & { label: string; hint?: string; senha?: boolean }) {
+  const [ver, setVer] = useState(false);
   return (
     <View style={s.fieldGroup}>
-      <Text style={s.label}>{label}</Text>
+      <View style={s.labelRow}>
+        <Text style={s.label}>{label}</Text>
+        {senha ? (
+          <Pressable onPress={() => setVer(!ver)} hitSlop={8}>
+            <Text style={s.toggle}>{ver ? 'Ocultar' : 'Mostrar'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <TextInput
         placeholderTextColor={colors.muted}
         {...rest}
+        secureTextEntry={senha ? !ver : rest.secureTextEntry}
         style={[s.input, rest.multiline && { height: 90, paddingTop: 12, textAlignVertical: 'top' }, style]}
       />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
@@ -282,7 +300,7 @@ export function Stat({ value, label, onPress }: { value: string | number; label:
   );
 }
 
-
+/* ------------------------------------------------------------------ */
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   header: {
@@ -309,7 +327,9 @@ const s = StyleSheet.create({
   btnTxt: { fontSize: 15, fontWeight: '700' },
 
   fieldGroup: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textSoft, marginBottom: 6 },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '600', color: colors.textSoft },
+  toggle: { fontSize: 12, fontWeight: '700', color: colors.primary },
   input: {
     height: 48,
     backgroundColor: colors.inputBg,

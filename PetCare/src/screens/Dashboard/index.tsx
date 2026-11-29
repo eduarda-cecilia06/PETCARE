@@ -11,7 +11,7 @@ import { TIPO_LABEL, formatarReal, isoParaDataBR, normalizarTipo, parseLocal } f
 // UC16: Visualizar Dashboard
 export function Dashboard() {
   const router = useRouter();
-  const { pets, eventos, loading, erro, recarregar } = useDados();
+  const { pets, eventos, loading, refreshing, erro, recarregar, atualizar } = useDados();
   const [nome, setNome] = useState(session.getUsuario()?.nome || '');
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function Dashboard() {
   const primeiroNome = nome ? nome.split(' ')[0] : 'Tutor(a)';
 
   return (
-    <Screen nav="home" title="PetCare" right={<Pressable hitSlop={10} onPress={() => router.push('/notifications')}><Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>Avisos</Text></Pressable>}>
+    <Screen nav="home" onRefresh={atualizar} refreshing={refreshing} title="PetCare" right={<Pressable hitSlop={10} onPress={() => router.push('/notifications')}><Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>Avisos</Text></Pressable>}>
       <Text style={s.hello}>Olá, {primeiroNome}!</Text>
       <Text style={s.helloSub}>Veja como estão os cuidados com seus pets.</Text>
 
