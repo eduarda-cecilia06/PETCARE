@@ -1,101 +1,101 @@
-from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
-from .database import engine, get_db
-from . import models, schemas, auth
+import logging
+from contextlib import asynccontextmanager
 
-#Cria as tabelas no banco (caso não existam)
-models.Base.metadata.create_all(bind=engine)
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
-app = FastAPI(title="PetCare API")
-security = HTTPBearer()
+from . import migrations, models  # noqa: F401  (models precisa ser importado para registrar as tabelas)
+from .config import settings
+from .database import Base, engine
+from .routers import dashboard, eventos, fotos, notificacoes, pets, relatorios, usuarios
 
-# Dependência para pegar usuário logado 
-def get_usuario_atual(credentials: HTTPAuthorizationCredentials = Depends(security), db: Session = Depends(get_db)):
-    token = credentials.credentials
-    payload = auth.verificar_token(token)
-    if payload is None:
-        raise HTTPException(status_code=401, detail="Token inválido")
-    email = payload.get("sub")
-    usuario = db.query(models.Usuario).filter(models.Usuario.email == email).first()
-    if usuario is None:
-        raise HTTPException(status_code=401, detail="Usuário não encontrado")
-    return usuario
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("petcare")
 
-# Cadastrar Tutor
-@app.post("/api/usuarios", response_model=schemas.UsuarioResponse, status_code=201)
-def cadastrar_usuario(usuario: schemas.UsuarioCreate, db: Session = Depends(get_db)):
-    # Verifica se e-mail já existe
-    if db.query(models.Usuario).filter(models.Usuario.email == usuario.email).first():
-        raise HTTPException(status_code=400, detail="E-mail já cadastrado")
-    
-    senha_hash = auth.gerar_hash_senha(usuario.senha)
-    novo_usuario = models.Usuario(
-        nome=usuario.nome,
-        email=usuario.email,
-        senha_hash=senha_hash
-    )
-    db.add(novo_usuario)
-    db.commit()
-    db.refresh(novo_usuario)
-    return novo_usuario
 
-# Fazer Login
-@app.post("/api/usuarios/login", response_model=schemas.TokenResponse)
-def login(dados: schemas.LoginRequest, db: Session = Depends(get_db)):
-    usuario = db.query(models.Usuario).filter(models.Usuario.email == dados.email).first()
-    if not usuario or not auth.verificar_senha(dados.senha, usuario.senha_hash):
-        raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
-    
-    token = auth.criar_token_acesso(data={"sub": usuario.email})
-    return {"access_token": token, "token_type": "bearer"}
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=engine)  # cria tabelas que ainda não existem
+    migrations.executar(engine)  # colunas/índices novos e padronização de dados antigos (PostgreSQL)
+    yield
 
-# Cadastrar Pet
-@app.post("/api/pets", response_model=schemas.PetResponse, status_code=201)
-def cadastrar_pet(pet: schemas.PetCreate, db: Session = Depends(get_db), usuario_atual: models.Usuario = Depends(get_usuario_atual)):
-    novo_pet = models.Pet(
-        usuario_id=usuario_atual.id,
-        **pet.dict()
-    )
-    db.add(novo_pet)
-    db.commit()
-    db.refresh(novo_pet)
-    return novo_pet
 
-# Listar Pets do Tutor Logado
-@app.get("/api/pets", response_model=list[schemas.PetResponse])
-def listar_pets(db: Session = Depends(get_db), usuario_atual: models.Usuario = Depends(get_usuario_atual)):
-    pets = db.query(models.Pet).filter(models.Pet.usuario_id == usuario_atual.id).all()
-    return pets
+app = FastAPI(
+    title="PetCare API",
+    version="3.0.0",
+    description="API REST do PetCare — gestão de saúde e cuidados dos pets. Autenticação via JWT (Bearer).",
+    lifespan=lifespan,
+)
 
-# Adicionar Evento a um Pet
-@app.post("/api/pets/{pet_id}/eventos", response_model=schemas.EventoResponse, status_code=201)
-def adicionar_evento(pet_id: int, evento: schemas.EventoCreate, db: Session = Depends(get_db), usuario_atual: models.Usuario = Depends(get_usuario_atual)):
-    # Verifica se o pet pertence ao usuário logado
-    pet = db.query(models.Pet).filter(models.Pet.id == pet_id, models.Pet.usuario_id == usuario_atual.id).first()
-    if not pet:
-        raise HTTPException(status_code=404, detail="Pet não encontrado")
-    
-    novo_evento = models.Evento(
-        pet_id=pet_id,
-        **evento.dict()
-    )
-    db.add(novo_evento)
-    db.commit()
-    db.refresh(novo_evento)
-    return novo_evento
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # fotos em base64 comprimem bem
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-# Visualizar Histórico de um Pet
-@app.get("/api/pets/{pet_id}/eventos", response_model=list[schemas.EventoResponse])
-def listar_eventos(pet_id: int, db: Session = Depends(get_db), usuario_atual: models.Usuario = Depends(get_usuario_atual)):
-    pet = db.query(models.Pet).filter(models.Pet.id == pet_id, models.Pet.usuario_id == usuario_atual.id).first()
-    if not pet:
-        raise HTTPException(status_code=404, detail="Pet não encontrado")
-    
-    eventos = db.query(models.Evento).filter(models.Evento.pet_id == pet_id).order_by(models.Evento.data.desc()).all()
-    return eventos
+for r in (usuarios.router, pets.router, fotos.router, eventos.router, notificacoes.router, relatorios.router, dashboard.router):
+    app.include_router(r)
 
-# Buscar dados do usuário logado
-@app.get("/api/usuarios/me", response_model=schemas.UsuarioResponse)
-def obter_usuario_atual(usuario_atual: models.Usuario = Depends(get_usuario_atual)):
-    return usuario_atual
+
+# ------------------------------------------------------------------ erros em português
+def _traduzir(err: dict) -> str:
+    tipo, msg, ctx = err.get("type", ""), err.get("msg", ""), err.get("ctx") or {}
+    if tipo == "missing":
+        return "campo obrigatório"
+    if "email address" in msg:
+        return "e-mail inválido"
+    if tipo == "string_too_short":
+        minimo = ctx.get("min_length")
+        return "não pode ficar vazio" if minimo == 1 else f"deve ter pelo menos {minimo} caracteres"
+    if tipo == "string_too_long":
+        return f"deve ter no máximo {ctx.get('max_length')} caracteres"
+    if tipo == "string_pattern_mismatch":
+        return "formato inválido"
+    if tipo in ("greater_than", "greater_than_equal"):
+        return "valor muito baixo"
+    if tipo in ("less_than", "less_than_equal"):
+        return "valor muito alto"
+    if "date" in tipo or "time" in tipo:
+        return "data inválida"
+    if tipo.startswith("value_error"):
+        return msg.removeprefix("Value error, ")
+    return msg
+
+
+@app.exception_handler(RequestValidationError)
+async def erro_validacao(_: Request, exc: RequestValidationError):
+    linhas = []
+    for err in exc.errors():
+        campo = ".".join(str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path"))
+        texto = _traduzir(err)
+        linhas.append(f"{campo}: {texto}" if campo else texto)
+    return JSONResponse(status_code=422, content={"detail": "\n".join(linhas) or "Dados inválidos"})
+
+
+@app.exception_handler(Exception)
+async def erro_interno(request: Request, exc: Exception):
+    log.exception("Erro não tratado em %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Erro interno do servidor. Tente novamente."})
+
+
+# ------------------------------------------------------------------ saúde
+@app.get("/", tags=["Sistema"], include_in_schema=False)
+def raiz():
+    return {"api": "PetCare", "versao": app.version, "docs": "/docs"}
+
+
+@app.get("/health", tags=["Sistema"], summary="Verifica API e conexão com o banco")
+def health():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "banco": "ok"}
+    except Exception:
+        log.exception("Falha ao consultar o banco no /health")
+        return JSONResponse(status_code=503, content={"status": "erro", "banco": "indisponivel"})
