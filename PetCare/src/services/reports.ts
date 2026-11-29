@@ -1,5 +1,6 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { File, Paths } from 'expo-file-system';
 import type { Evento, Pet } from './types';
 import { ESPECIE_LABEL, TIPO_LABEL, calcularIdade, formatarReal, isoParaDataBR, normalizarEspecie, normalizarTipo, parseLocal } from '../utils/format';
 
@@ -71,11 +72,54 @@ export function montarHtml({ pet, eventos, inicio, fim, tutor }: FiltroRelatorio
 }
 
 
-export async function gerarPdf(f: FiltroRelatorio) {
-  const { uri } = await Print.printToFileAsync({ html: montarHtml(f) });
-  return uri;
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function base64ParaBytes(b64: string): Uint8Array {
+  const limpo = b64.replace(/[^A-Za-z0-9+/]/g, '');
+  const n = limpo.length;
+  const saida = new Uint8Array(Math.floor((n * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < n; i += 4) {
+    const a = B64.indexOf(limpo[i]);
+    const b = B64.indexOf(limpo[i + 1]);
+    const c = i + 2 < n ? B64.indexOf(limpo[i + 2]) : -1;
+    const d = i + 3 < n ? B64.indexOf(limpo[i + 3]) : -1;
+    saida[o++] = (a << 2) | (b >> 4);
+    if (c >= 0) saida[o++] = ((b & 15) << 4) | (c >> 2);
+    if (d >= 0) saida[o++] = ((c & 3) << 6) | d;
+  }
+  return saida.subarray(0, o);
 }
 
+function nomeDoArquivo(pet: Pet) {
+  const base = pet.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pet';
+  const d = new Date();
+  const dia = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `Relatorio-${base}-${dia}.pdf`;
+}
+
+/*
+ * Gera o PDF e grava numa pasta do próprio app (cache), com um nome legível.
+ * Por quê não usar o arquivo do expo-print direto: no Android novo o Sharing.shareAsync recusa esse caminho
+ * ("Not allowed to read file under given URL"). Um arquivo criado por nós com expo-file-system sempre é permitido.
+ */
+export async function gerarPdf(f: FiltroRelatorio): Promise<string> {
+  const { base64 } = await Print.printToFileAsync({ html: montarHtml(f), base64: true });
+  if (!base64) throw new Error('Não foi possível gerar o PDF.');
+  const arquivo = new File(Paths.cache, nomeDoArquivo(f.pet));
+  if (arquivo.exists) arquivo.delete();
+  arquivo.create();
+  arquivo.write(base64ParaBytes(base64));
+  return arquivo.uri;
+}
+
+export function pdfExiste(uri: string | null): boolean {
+  try {
+    return !!uri && new File(uri).exists;
+  } catch {
+    return false;
+  }
+}
 
 export async function compartilharPdf(uri: string) {
   if (!(await Sharing.isAvailableAsync())) throw new Error('Compartilhamento não disponível neste dispositivo.');

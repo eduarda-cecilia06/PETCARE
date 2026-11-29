@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from .. import models, schemas
+from .. import imagens, models, schemas
 from ..config import settings
 from ..database import get_db
 from ..deps import get_usuario_atual, pet_do_usuario
 
-router = APIRouter(prefix="/api", tags=["Galeria de fotos (UC9–UC10)"])
+router = APIRouter(prefix="/api", tags=["Galeria de fotos"])
 
 
 def _foto_do_usuario(db: Session, foto_id: int, usuario: models.Usuario) -> models.FotoPet:
@@ -21,7 +21,7 @@ def _foto_do_usuario(db: Session, foto_id: int, usuario: models.Usuario) -> mode
     return foto
 
 
-@router.get("/pets/{pet_id}/fotos", response_model=list[schemas.FotoResponse], summary="UC10 — Galeria do pet")
+@router.get("/pets/{pet_id}/fotos", response_model=list[schemas.FotoResponse], summary="Galeria do pet")
 def listar(pet_id: int, db: Session = Depends(get_db), usuario: models.Usuario = Depends(get_usuario_atual)):
     pet_do_usuario(db, pet_id, usuario)
     return (
@@ -32,7 +32,7 @@ def listar(pet_id: int, db: Session = Depends(get_db), usuario: models.Usuario =
     )
 
 
-@router.post("/pets/{pet_id}/fotos", response_model=schemas.FotoResponse, status_code=201, summary="UC9 — Adicionar foto")
+@router.post("/pets/{pet_id}/fotos", response_model=schemas.FotoResponse, status_code=201, summary="Adicionar foto")
 def adicionar(
     pet_id: int,
     dados: schemas.FotoCreate,
@@ -43,7 +43,9 @@ def adicionar(
     total = db.query(models.FotoPet).filter(models.FotoPet.pet_id == pet_id).count()
     if total >= settings.MAX_FOTOS_POR_PET:
         raise HTTPException(status_code=400, detail=f"Limite de {settings.MAX_FOTOS_POR_PET} fotos por pet atingido")
-    foto = models.FotoPet(pet_id=pet_id, **dados.model_dump())
+    campos = dados.model_dump()
+    campos["url_imagem"] = imagens.salvar(db, usuario.id, campos["url_imagem"])
+    foto = models.FotoPet(pet_id=pet_id, **campos)
     db.add(foto)
     db.commit()
     db.refresh(foto)
@@ -66,6 +68,8 @@ def editar_legenda(
 
 @router.delete("/fotos/{foto_id}", status_code=204, summary="Remover foto")
 def remover(foto_id: int, db: Session = Depends(get_db), usuario: models.Usuario = Depends(get_usuario_atual)):
-    db.delete(_foto_do_usuario(db, foto_id, usuario))
+    foto = _foto_do_usuario(db, foto_id, usuario)
+    imagens.apagar(db, usuario.id, foto.url_imagem)
+    db.delete(foto)
     db.commit()
     return Response(status_code=204)

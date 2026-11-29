@@ -9,11 +9,10 @@ from ..database import get_db
 from ..deps import evento_do_usuario, get_usuario_atual, pet_do_usuario
 from ..normalizacao import normalizar_tipo
 
-router = APIRouter(prefix="/api", tags=["Eventos (UC11–UC14)"])
+router = APIRouter(prefix="/api", tags=["Eventos"])
 
 
 def _filtrar(query, tipo: Optional[str], inicio: Optional[date], fim: Optional[date]):
-    """UC13 — filtros por tipo e período (aplicados no banco)."""
     if tipo:
         try:
             query = query.filter(models.Evento.tipo == normalizar_tipo(tipo))
@@ -27,12 +26,11 @@ def _filtrar(query, tipo: Optional[str], inicio: Optional[date], fim: Optional[d
 
 
 def _sincronizar_notificacoes(db: Session, evento: models.Evento) -> None:
-    """Se o lembrete foi desligado (ou a próxima dose removida), apaga as notificações do evento."""
     if not (evento.notificacao_ativa and evento.proxima_dose):
         db.query(models.Notificacao).filter(models.Notificacao.evento_id == evento.id).delete()
 
 
-@router.get("/eventos", response_model=list[schemas.EventoResponse], summary="Todos os eventos do tutor (todos os pets)")
+@router.get("/eventos", response_model=list[schemas.EventoResponse], summary="Todos os eventos do tutor")
 def listar_todos(
     pet_id: Optional[int] = None,
     tipo: Optional[str] = None,
@@ -55,7 +53,7 @@ def listar_todos(
     return q.order_by(models.Evento.data.desc(), models.Evento.id.desc()).offset(deslocamento).limit(limite).all()
 
 
-@router.get("/pets/{pet_id}/eventos", response_model=list[schemas.EventoResponse], summary="UC12 — Histórico do pet (com filtros UC13)")
+@router.get("/pets/{pet_id}/eventos", response_model=list[schemas.EventoResponse], summary="Histórico do pet")
 def listar_do_pet(
     pet_id: int,
     tipo: Optional[str] = None,
@@ -70,7 +68,7 @@ def listar_do_pet(
     return q.order_by(models.Evento.data.desc(), models.Evento.id.desc()).all()
 
 
-@router.post("/pets/{pet_id}/eventos", response_model=schemas.EventoResponse, status_code=201, summary="UC11/UC14 — Adicionar evento (com gasto)")
+@router.post("/pets/{pet_id}/eventos", response_model=schemas.EventoResponse, status_code=201, summary="Adicionar evento com gasto")
 def adicionar(
     pet_id: int,
     dados: schemas.EventoCreate,

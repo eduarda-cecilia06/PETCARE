@@ -15,8 +15,6 @@ from pydantic import (
 from .config import settings
 from .normalizacao import normalizar_especie, normalizar_tipo
 
-
-# ---------------------------------------------------------------- tipos reutilizáveis
 def _strip(v):
     return v.strip() if isinstance(v, str) else v
 
@@ -27,18 +25,16 @@ def _vazio_para_none(v):
 
 
 def _naive_utc(v: datetime) -> datetime:
-    """Datas com fuso (ex.: '...Z' do toISOString do app) viram UTC sem fuso, como no banco."""
     if v.tzinfo is not None:
         v = v.astimezone(timezone.utc).replace(tzinfo=None)
     return v
 
 
 def _sanitizar_foto(v):
-    """Aceita data URI de imagem ou URL http(s). Caminhos locais do celular (file://) são descartados."""
     v = _strip(v)
     if not v:
         return None
-    if isinstance(v, str) and (v.startswith("data:image/") or v.startswith(("http://", "https://"))):
+    if isinstance(v, str) and (v.startswith(("data:image/", "http://", "https://", "/api/imagens/"))):
         if len(v) > settings.MAX_IMAGEM_CHARS:
             raise ValueError("Imagem muito grande (máximo ~6 MB)")
         return v
@@ -57,10 +53,8 @@ class ORM(BaseModel):
 
 class Mensagem(BaseModel):
     detail: str
-    codigo_dev: Optional[str] = None  # só preenchido com DEV_EXPOSE_RESET_CODE=true
+    codigo_dev: Optional[str] = None  
 
-
-# ===================================================================== Usuário
 class UsuarioCreate(BaseModel):
     nome: Texto = Field(min_length=1, max_length=100)
     email: EmailLower
@@ -76,8 +70,20 @@ class UsuarioResponse(ORM):
     id: int
     nome: str
     email: str
-    papel: str = "TUTOR"
+    foto: Optional[str] = None
     data_cadastro: Optional[datetime] = None
+
+
+class FotoUsuario(BaseModel):
+    foto: str
+
+    @field_validator("foto", mode="before")
+    @classmethod
+    def _foto(cls, v):
+        r = _sanitizar_foto(v)
+        if r is None:
+            raise ValueError("Imagem inválida")
+        return r
 
 
 class LoginRequest(BaseModel):
@@ -104,8 +110,6 @@ class RedefinirSenha(BaseModel):
     codigo: str = Field(pattern=r"^\d{6}$")
     nova_senha: str = Field(min_length=6, max_length=64)
 
-
-# ===================================================================== Pet
 class PetCreate(BaseModel):
     nome: Texto = Field(min_length=1, max_length=50)
     especie: str
@@ -140,8 +144,6 @@ class PetResponse(ORM):
     peso: Optional[float] = None
     foto: Optional[str] = None
 
-
-# ===================================================================== Evento
 class EventoCreate(BaseModel):
     tipo: str
     nome: Texto = Field(min_length=1, max_length=100)
@@ -181,8 +183,6 @@ class EventoResponse(ORM):
     notificacao_ativa: bool = False
     anexo_url: Optional[str] = None
 
-
-# ===================================================================== Fotos
 class FotoCreate(BaseModel):
     url_imagem: str
     descricao: TextoOpcional = Field(default=None, max_length=255)
@@ -192,7 +192,7 @@ class FotoCreate(BaseModel):
     def _img(cls, v):
         r = _sanitizar_foto(v)
         if r is None:
-            raise ValueError("Imagem inválida (envie uma imagem em base64 ou uma URL)")
+            raise ValueError("Imagem inválida")
         return r
 
 
@@ -207,8 +207,6 @@ class FotoResponse(ORM):
     descricao: Optional[str] = None
     data_upload: Optional[datetime] = None
 
-
-# ===================================================================== Notificações
 class NotificacaoCreate(BaseModel):
     mensagem: Texto = Field(min_length=1, max_length=255)
     data_agendada: NaiveDT
@@ -222,8 +220,6 @@ class NotificacaoResponse(ORM):
     lida: bool
     evento_id: Optional[int] = None
 
-
-# ===================================================================== Relatórios
 class RelatorioCreate(BaseModel):
     titulo: Texto = Field(min_length=1, max_length=150)
     pet_id: int
@@ -251,17 +247,3 @@ class RelatorioResponse(ORM):
     arquivo_url: Optional[str] = None
     compartilhado_com: Optional[str] = None
     data_geracao: Optional[datetime] = None
-
-
-# ===================================================================== Administração (RBAC)
-class AdminUsuarioResponse(ORM):
-    id: int
-    nome: str
-    email: str
-    papel: str
-    data_cadastro: Optional[datetime] = None
-    total_pets: int = 0
-
-
-class AlterarPapel(BaseModel):
-    papel: str = Field(pattern=r"^(TUTOR|ADMIN)$")

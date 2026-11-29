@@ -1,0 +1,21 @@
+# Deploy da API no Render (https://render.com): New > Blueprint > aponte para este repositório.
+# Depois, em Environment, preencha os valores marcados com sync:false (DATABASE_URL, BREVO_API_KEY, MAIL_FROM).
+services:
+  - type: web
+    name: petcare-api
+    runtime: docker
+    dockerfilePath: ./Back-end/Dockerfile
+    dockerContext: ./Back-end
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"

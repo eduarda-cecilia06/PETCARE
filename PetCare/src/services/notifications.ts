@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -41,18 +41,34 @@ export async function pedirPermissao(): Promise<boolean> {
   try {
     if (Platform.OS === 'web') return false;
     if (Platform.OS === 'android') {
+      // o canal precisa existir ANTES de pedir a permissão (Android 13+)
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Lembretes PetCare',
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: Notifications.AndroidImportance.HIGH,
       });
     }
     const atual = await Notifications.getPermissionsAsync();
     if (atual.granted) return true;
+    if (atual.canAskAgain === false) return false; // já negou e marcou "não perguntar de novo": só nas configurações
     const pedido = await Notifications.requestPermissionsAsync();
     return pedido.granted;
-  } catch {
+  } catch (e) {
+    console.warn('[notificações] falha ao pedir permissão:', e);
     return false;
   }
+}
+
+/* Explica o que fazer quando o Android/iOS bloqueou as notificações e leva o tutor direto às configurações do app. */
+export function avisarPermissaoNegada(aoFechar?: () => void) {
+  Alert.alert(
+    'Notificações desativadas',
+    'Para receber os lembretes, ative as notificações do PetCare nas configurações do aparelho.' +
+      (Platform.OS === 'android' ? '\n\nEm alguns celulares (Xiaomi, Samsung...) também é preciso permitir que o app rode em segundo plano / sem economia de bateria.' : ''),
+    [
+      { text: 'Abrir configurações', onPress: () => { Linking.openSettings(); aoFechar?.(); } },
+      { text: 'Agora não', style: 'cancel', onPress: () => aoFechar?.() },
+    ]
+  );
 }
 
 function gatilho(date: Date): any {

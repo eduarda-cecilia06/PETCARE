@@ -6,7 +6,7 @@ import { colors } from '@/ui/theme';
 import { useDados } from '@/services/useDados';
 import { session } from '@/services/session';
 import { api } from '@/services/api';
-import { compartilharPdf, filtrarPeriodo, gerarPdf } from '@/services/reports';
+import { compartilharPdf, filtrarPeriodo, gerarPdf, pdfExiste } from '@/services/reports';
 import { chaveDia, dataBRparaISO, formatarReal, mascaraData, parseLocal } from '@/utils/format';
 
 type Periodo = 'TUDO' | '30' | '90' | 'ANO' | 'CUSTOM';
@@ -54,7 +54,7 @@ export function Reports() {
     try {
       let uri = arquivo;
       let relId = relatorioId;
-      if (!uri || !compartilhar) {
+      if (!uri || !compartilhar || !pdfExiste(uri)) {
         uri = await gerarPdf({ pet: petSel, eventos: evPet, inicio: intervalo.inicio, fim: intervalo.fim, tutor: session.getUsuario()?.nome });
         setArquivo(uri);
         // UC18: registra o relatório no servidor (se falhar, o PDF continua funcionando)

@@ -19,6 +19,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, radius, shadow } from './theme';
+import { urlImagem } from '@/services/api';
 
 
 
@@ -283,7 +284,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 
 export function PetAvatar({ pet, size = 56 }: { pet: { nome?: string; especie?: string; foto?: string | null }; size?: number }) {
   const inicial = (pet.nome || pet.especie || '?').trim().charAt(0).toUpperCase();
-  const uri = pet.foto && (pet.foto.startsWith('data:') || pet.foto.startsWith('http') || pet.foto.startsWith('file:')) ? pet.foto : null;
+  const uri = urlImagem(pet.foto);
   return (
     <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : <Text style={{ fontSize: size * 0.42, fontWeight: '800', color: colors.primaryDark }}>{inicial}</Text>}

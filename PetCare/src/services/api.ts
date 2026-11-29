@@ -10,6 +10,16 @@ function normalizarBaseUrl(raw?: string) {
 }
 
 export const API_BASE_URL = normalizarBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+
+/* Foto guardada no servidor vem como caminho relativo ("/api/imagens/<id>"): completa com o endereço da API.
+   Também aceita data URI / http(s) / file (foto recém-escolhida, ainda não enviada). */
+export function urlImagem(u?: string | null): string | null {
+  if (!u) return null;
+  if (u.startsWith('/')) return `${API_BASE_URL}${u}`;
+  if (/^(data:|https?:|file:|content:)/i.test(u)) return u;
+  return null;
+}
+
 const TIMEOUT_MS = 45000; // o banco (Neon) e hospedagens gratuitas podem demorar para "acordar"
 
 export class ApiError extends Error {

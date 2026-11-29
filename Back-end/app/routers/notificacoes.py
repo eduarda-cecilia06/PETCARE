@@ -7,7 +7,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..deps import evento_do_usuario, get_usuario_atual
 
-router = APIRouter(prefix="/api/notificacoes", tags=["Notificações (UC15)"])
+router = APIRouter(prefix="/api/notificacoes", tags=["Notificações"])
 
 
 def _da_pessoa(db: Session, notificacao_id: int, usuario: models.Usuario) -> models.Notificacao:
@@ -29,7 +29,6 @@ def criar(
 ):
     if dados.evento_id is not None:
         evento_do_usuario(db, dados.evento_id, usuario)
-        # 1 lembrete por evento: reenviar atualiza em vez de duplicar
         existente = (
             db.query(models.Notificacao)
             .filter(models.Notificacao.evento_id == dados.evento_id, models.Notificacao.usuario_id == usuario.id)

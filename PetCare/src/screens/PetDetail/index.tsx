@@ -3,7 +3,7 @@ import { Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View, useW
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen, Card, Button, SectionTitle, Empty, Loading, PetAvatar, Badge } from '@/ui/components';
 import { colors, tipoCor } from '@/ui/theme';
-import { api, endpointIndisponivel } from '@/services/api';
+import { api, endpointIndisponivel, urlImagem } from '@/services/api';
 import { escolherFoto } from '@/services/photos';
 import { cancelarLembrete } from '@/services/notifications';
 import type { Evento, FotoPet, Pet } from '@/services/types';
@@ -189,7 +189,7 @@ export function PetDetail() {
                 setLegenda(f.descricao || '');
               }}
             >
-              <Image source={{ uri: f.url_imagem }} style={{ width: thumb, height: thumb, borderRadius: 12, marginRight: 8, marginBottom: 8, backgroundColor: colors.border }} />
+              <Image source={{ uri: urlImagem(f.url_imagem) ?? undefined }} style={{ width: thumb, height: thumb, borderRadius: 12, marginRight: 8, marginBottom: 8, backgroundColor: colors.border }} />
             </Pressable>
           ))}
         </View>
@@ -220,7 +220,7 @@ export function PetDetail() {
       <Modal visible={!!aberta} transparent animationType="fade" onRequestClose={() => setAberta(null)}>
         <View style={s.modalBg}>
           <View style={s.modalCard}>
-            {aberta ? <Image source={{ uri: aberta.url_imagem }} style={s.modalImg} resizeMode="contain" /> : null}
+            {aberta ? <Image source={{ uri: urlImagem(aberta.url_imagem) ?? undefined }} style={s.modalImg} resizeMode="contain" /> : null}
             <TextInput value={legenda} onChangeText={setLegenda} placeholder="Adicionar legenda..." placeholderTextColor={colors.muted} style={s.legenda} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button label="Salvar legenda" small style={{ flex: 1.3 }} onPress={salvarLegenda} />

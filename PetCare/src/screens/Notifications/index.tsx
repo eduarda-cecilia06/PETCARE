@@ -6,7 +6,7 @@ import { colors } from '@/ui/theme';
 import { api } from '@/services/api';
 import type { Notificacao } from '@/services/types';
 import { useDados } from '@/services/useDados';
-import { ConfigNotificacao, agendarLembrete, cancelarTodos, lerConfig, lerLidas, marcarLida, notificacaoTeste, pedirPermissao, salvarConfig } from '@/services/notifications';
+import { ConfigNotificacao, agendarLembrete, avisarPermissaoNegada, cancelarTodos, lerConfig, lerLidas, marcarLida, notificacaoTeste, pedirPermissao, salvarConfig } from '@/services/notifications';
 import { isoParaDataBR, parseLocal } from '@/utils/format';
 
 const OPCOES = [
@@ -51,7 +51,7 @@ export function Notifications() {
 
   async function alternar(v: boolean) {
     if (v && !(await pedirPermissao())) {
-      Alert.alert('Permissão necessária', 'Ative as notificações do PetCare nas configurações do aparelho.');
+      avisarPermissaoNegada();
       return;
     }
     const nova = { ...cfg, ativas: v };
@@ -69,7 +69,8 @@ export function Notifications() {
 
   async function testar() {
     const ok = await notificacaoTeste();
-    Alert.alert(ok ? 'Enviado' : 'Sem permissão', ok ? 'Você deve receber a notificação em instantes.' : 'Permita as notificações do PetCare nas configurações do aparelho.');
+    if (ok) Alert.alert('Enviado', 'Você deve receber a notificação em instantes.');
+    else avisarPermissaoNegada();
   }
 
   async function ler(eventoId: number) {

@@ -5,7 +5,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..deps import get_usuario_atual, pet_do_usuario
 
-router = APIRouter(prefix="/api/relatorios", tags=["Relatórios (UC18–UC19)"])
+router = APIRouter(prefix="/api/relatorios", tags=["Relatórios"])
 
 
 def _do_usuario(db: Session, relatorio_id: int, usuario: models.Usuario) -> models.Relatorio:
@@ -19,7 +19,7 @@ def _do_usuario(db: Session, relatorio_id: int, usuario: models.Usuario) -> mode
     return rel
 
 
-@router.post("", response_model=schemas.RelatorioResponse, status_code=201, summary="UC18 — Registrar relatório PDF gerado")
+@router.post("", response_model=schemas.RelatorioResponse, status_code=201, summary="Registrar relatório PDF gerado")
 def registrar(
     dados: schemas.RelatorioCreate,
     db: Session = Depends(get_db),
@@ -48,7 +48,7 @@ def obter(relatorio_id: int, db: Session = Depends(get_db), usuario: models.Usua
     return _do_usuario(db, relatorio_id, usuario)
 
 
-@router.post("/{relatorio_id}/compartilhar", response_model=schemas.RelatorioResponse, summary="UC19 — Registrar compartilhamento com o veterinário")
+@router.post("/{relatorio_id}/compartilhar", response_model=schemas.RelatorioResponse, summary="Registrar compartilhamento com o veterinário")
 def compartilhar(
     relatorio_id: int,
     dados: schemas.RelatorioCompartilhar,
