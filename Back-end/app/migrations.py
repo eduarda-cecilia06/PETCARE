@@ -9,6 +9,8 @@ import logging
 
 from sqlalchemy import text
 
+from .config import settings
+
 log = logging.getLogger("petcare.migrations")
 
 _SEM_ACENTO = "translate({c}, 'ÃÁÀÂÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇãáàâäéèêëíìîïóòôõöúùûüç', 'AAAAAEEEEIIIIOOOOOUUUUCaaaaaeeeeiiiiooooouuuuc')"
@@ -17,6 +19,7 @@ _ESP = f"UPPER(TRIM({_SEM_ACENTO.format(c='especie')}))"
 
 STATEMENTS = [
     # ---- colunas novas (entrega 3) ----
+    "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS papel VARCHAR(20) NOT NULL DEFAULT 'TUTOR'",
     "ALTER TABLE eventos ADD COLUMN IF NOT EXISTS proxima_dose TIMESTAMP",
     "ALTER TABLE eventos ADD COLUMN IF NOT EXISTS notificacao_ativa BOOLEAN NOT NULL DEFAULT FALSE",
     "ALTER TABLE eventos ADD COLUMN IF NOT EXISTS anexo_url TEXT",
@@ -52,4 +55,10 @@ def executar(engine) -> None:
                 conn.execute(text(sql))
         except Exception as exc:  # um passo falhar não deve derrubar a API
             log.warning("Migração ignorada (%s): %s", sql.split("\n")[0][:70], exc)
+    for email in settings.ADMIN_EMAILS:  # RBAC: quem está em ADMIN_EMAILS vira administrador
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE usuarios SET papel = 'ADMIN' WHERE LOWER(email) = :e"), {"e": email})
+        except Exception as exc:
+            log.warning("Não foi possível promover %s a ADMIN: %s", email, exc)
     log.info("Migrações verificadas.")

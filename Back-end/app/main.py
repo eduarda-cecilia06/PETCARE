@@ -11,7 +11,7 @@ from sqlalchemy import text
 from . import migrations, models  # noqa: F401  (models precisa ser importado para registrar as tabelas)
 from .config import settings
 from .database import Base, engine
-from .routers import dashboard, eventos, fotos, notificacoes, pets, relatorios, usuarios
+from .routers import admin, dashboard, eventos, fotos, notificacoes, pets, relatorios, usuarios
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("petcare")
@@ -39,7 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (usuarios.router, pets.router, fotos.router, eventos.router, notificacoes.router, relatorios.router, dashboard.router):
+for r in (usuarios.router, pets.router, fotos.router, eventos.router, notificacoes.router, relatorios.router, dashboard.router, admin.router):
     app.include_router(r)
 
 

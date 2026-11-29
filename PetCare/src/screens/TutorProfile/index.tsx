@@ -14,6 +14,10 @@ export function TutorProfile() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [papel, setPapel] = useState<string | undefined>(session.getUsuario()?.papel);
+  const [senhaAtual, setSenhaAtual] = useState('');
+  const [novaSenha, setNovaSenha] = useState('');
+  const [trocando, setTrocando] = useState(false);
 
   useEffect(() => {
     api
@@ -21,6 +25,7 @@ export function TutorProfile() {
       .then((u) => {
         setNome(u.nome);
         setEmail(u.email);
+        setPapel(u.papel);
         session.setUsuario(u);
       })
       .catch((e) => Alert.alert('Erro', e.message))
@@ -32,14 +37,28 @@ export function TutorProfile() {
     setSalvando(true);
     try {
       const u = await api.put('/api/usuarios/me', { nome: nome.trim(), email: email.trim() });
-      // o e-mail faz parte do token: se mudou, o servidor devolve um token novo
-      if (u?.access_token) session.setToken(u.access_token);
-      session.setUsuario({ nome: u?.nome ?? nome.trim(), email: u?.email ?? email.trim() });
+      session.setUsuario(u); // o token usa o id do usuário, então continua válido mesmo trocando o e-mail
       Alert.alert('Pronto!', 'Perfil atualizado com sucesso.');
     } catch (e: any) {
       Alert.alert('Erro ao salvar', endpointIndisponivel(e) ? 'O servidor ainda não tem o endpoint PUT /api/usuarios/me.' : e.message);
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function trocarSenha() {
+    if (!senhaAtual) return Alert.alert('Atenção', 'Informe a senha atual.');
+    if (novaSenha.length < 6) return Alert.alert('Atenção', 'A nova senha deve ter pelo menos 6 caracteres.');
+    setTrocando(true);
+    try {
+      await api.put('/api/usuarios/me/senha', { senha_atual: senhaAtual, nova_senha: novaSenha });
+      setSenhaAtual('');
+      setNovaSenha('');
+      Alert.alert('Pronto!', 'Senha alterada com sucesso.');
+    } catch (e: any) {
+      Alert.alert('Erro ao alterar a senha', e.message);
+    } finally {
+      setTrocando(false);
     }
   }
 
@@ -82,6 +101,7 @@ export function TutorProfile() {
     { t: 'Notificações', p: '/notifications' },
     { t: 'Relatórios em PDF', p: '/reports' },
     { t: 'Gastos', p: '/expenses' },
+    ...(papel === 'ADMIN' ? [{ t: 'Administração de usuários', p: '/admin-users' }] : []),
   ];
 
   return (
@@ -103,6 +123,13 @@ export function TutorProfile() {
             <Field label="Nome completo" value={nome} onChangeText={setNome} placeholder="Seu nome" />
             <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
             <Button label="Salvar alterações" onPress={salvar} loading={salvando} />
+          </Card>
+
+          <Card>
+            <Text style={s.cardTitle}>Alterar senha</Text>
+            <Field label="Senha atual" value={senhaAtual} onChangeText={setSenhaAtual} placeholder="Sua senha atual" senha autoCapitalize="none" />
+            <Field label="Nova senha" value={novaSenha} onChangeText={setNovaSenha} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" />
+            <Button label="Alterar senha" variant="outline" onPress={trocarSenha} loading={trocando} />
           </Card>
 
           <SectionTitle>Atalhos</SectionTitle>

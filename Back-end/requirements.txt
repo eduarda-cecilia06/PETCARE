@@ -1,13 +1,3 @@
-fastapi
-uvicorn
-sqlalchemy
-psycopg2-binary
-python-dotenv
-passlib[bcrypt]
-python-jose[cryptography]
-pydantic[email]
-bcrypt==4.0.1
-psycopg[binary]
 fastapi>=0.110
 uvicorn[standard]>=0.29
 sqlalchemy>=2.0

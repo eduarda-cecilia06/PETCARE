@@ -4,6 +4,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite:///./test_petcare.db"
 os.environ["SECRET_KEY"] = "chave-de-teste"
 os.environ["DEV_EXPOSE_RESET_CODE"] = "true"
+os.environ["ADMIN_EMAILS"] = "admin@teste.com"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

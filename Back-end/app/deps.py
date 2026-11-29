@@ -31,6 +31,17 @@ def get_usuario_atual(
     return usuario
 
 
+def exigir_papel(*papeis: str):
+    """RBAC: dependência que só deixa passar usuários com um dos papéis informados (ex.: exigir_papel("ADMIN"))."""
+
+    def verificar(usuario: models.Usuario = Depends(get_usuario_atual)) -> models.Usuario:
+        if usuario.papel not in papeis:
+            raise HTTPException(status_code=403, detail="Você não tem permissão para esta ação")
+        return usuario
+
+    return verificar
+
+
 # ---- helpers de posse: um tutor só enxerga/altera o que é dele ----
 def pet_do_usuario(db: Session, pet_id: int, usuario: models.Usuario) -> models.Pet:
     pet = db.query(models.Pet).filter(models.Pet.id == pet_id, models.Pet.usuario_id == usuario.id).first()

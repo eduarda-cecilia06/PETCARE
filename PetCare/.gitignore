@@ -30,7 +30,8 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (o .env tem o IP da sua máquina; use o .env.example como modelo)
+.env
 .env*.local
 
 # typescript

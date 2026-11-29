@@ -13,6 +13,7 @@ class Usuario(Base):
     nome = Column(String(100), nullable=False)
     email = Column(String(100), unique=True, nullable=False)
     senha_hash = Column(String(255), nullable=False)
+    papel = Column(String(20), nullable=False, server_default="TUTOR")  # RBAC: TUTOR | ADMIN
     data_cadastro = Column(DateTime, server_default=func.now())
 
     pets = relationship("Pet", back_populates="tutor", cascade="all, delete-orphan")

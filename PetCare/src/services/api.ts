@@ -1,6 +1,16 @@
 import { session } from './session';
 
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.66.88.157:8000';
+/* Aceita "192.168.0.5", "192.168.0.5:8000" ou "https://minha-api.com": completa http:// e a porta 8000 em IP/localhost. */
+function normalizarBaseUrl(raw?: string) {
+  let url = (raw || '').trim().replace(/\/+$/, '');
+  if (!url) return 'http://localhost:8000';
+  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+  if (/^http:\/\/(\d{1,3}(\.\d{1,3}){3}|localhost)$/i.test(url)) url += ':8000';
+  return url;
+}
+
+export const API_BASE_URL = normalizarBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+const TIMEOUT_MS = 45000; // o banco (Neon) e hospedagens gratuitas podem demorar para "acordar"
 
 export class ApiError extends Error {
   status: number;
@@ -30,10 +40,13 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
   const { headers, ...rest } = options;
   const token = session.getToken();
   let response: Response;
+  const controle = new AbortController();
+  const timer = setTimeout(() => controle.abort(), TIMEOUT_MS);
 
   try {
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...rest,
+      signal: controle.signal,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -42,9 +55,11 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
     });
   } catch {
     throw new ApiError(
-      'Não foi possível conectar ao servidor. Verifique se o back-end está rodando e se o IP em src/services/api.ts está correto.',
+      `Não foi possível conectar ao servidor (${API_BASE_URL}). Confira se a API está rodando, se o celular está na mesma rede Wi-Fi e se EXPO_PUBLIC_API_URL está correta no arquivo .env.`,
       0
     );
+  } finally {
+    clearTimeout(timer);
   }
 
   const data = await response.json().catch(() => null);
