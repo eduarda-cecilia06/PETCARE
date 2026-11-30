@@ -20,6 +20,7 @@ export type Evento = {
   proxima_dose?: string | null;
   notificacao_ativa?: boolean | null;
   anexo_url?: string | null;
+  pet_nome?: string | null;
   petNome?: string;
 };
 

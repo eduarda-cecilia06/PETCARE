@@ -127,7 +127,6 @@ export function Screen({ title, subtitle, back, right, nav, scroll = true, cente
             contentContainerStyle={[s.scrollContent, center && { flexGrow: 1, justifyContent: 'center' }, contentStyle]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
             refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} /> : undefined}
           >

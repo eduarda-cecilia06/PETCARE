@@ -7,7 +7,7 @@ import type { Evento, Pet } from './types';
 // Cache em memória: as telas abrem na hora com os últimos dados e atualizam em segundo plano.
 let cache: { token: string | null; pets: Pet[]; eventos: Evento[] } | null = null;
 
-/* Carrega pets + eventos de todos os pets do tutor. Recarrega toda vez que a tela ganha foco. */
+/* Carrega os pets e TODOS os eventos do tutor (2 chamadas em paralelo). Recarrega toda vez que a tela ganha foco. */
 export function useDados() {
   const inicial = cache && cache.token === session.getToken() ? cache : null;
 
@@ -20,20 +20,11 @@ export function useDados() {
   const recarregar = useCallback(async () => {
     setErro(null);
     try {
-      const listaPets: Pet[] = (await api.get('/api/pets')) || [];
-      const grupos = await Promise.all(
-        listaPets.map(async (p) => {
-          try {
-            const evs: Evento[] = (await api.get(`/api/pets/${p.id}/eventos`)) || [];
-            return evs.map((e) => ({ ...e, petNome: p.nome }));
-          } catch {
-            return [] as Evento[];
-          }
-        })
-      );
-      const todos = grupos.flat();
-      cache = { token: session.getToken(), pets: listaPets, eventos: todos };
-      setPets(listaPets);
+      const [listaPets, listaEventos]: [Pet[], Evento[]] = await Promise.all([api.get('/api/pets'), api.get('/api/eventos?limite=1000')]);
+      const nomes = new Map((listaPets || []).map((p) => [p.id, p.nome]));
+      const todos = (listaEventos || []).map((e) => ({ ...e, petNome: e.pet_nome ?? nomes.get(e.pet_id) ?? '' }));
+      cache = { token: session.getToken(), pets: listaPets || [], eventos: todos };
+      setPets(listaPets || []);
       setEventos(todos);
     } catch (e: any) {
       setErro(e.message || 'Falha ao carregar os dados.');

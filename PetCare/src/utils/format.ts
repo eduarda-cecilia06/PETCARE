@@ -110,3 +110,9 @@ export function calcularIdade(nascISO?: string | null): string {
   if (meses > 0) return `${meses} ${meses > 1 ? 'meses' : 'mês'}`;
   return `${dias} dia${dias !== 1 ? 's' : ''}`;
 }
+
+/* Date -> "aaaa-mm-ddThh:mm:ss" no horário LOCAL (sem fuso), igual ao formato que o servidor guarda */
+export function isoLocal(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${chaveDia(d)}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}

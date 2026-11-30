@@ -87,31 +87,50 @@ export async function notificacaoTeste() {
   return true;
 }
 
-/* Agenda um lembrete para um evento (data/hora futura). Retorna a data agendada ou null. */
-export async function agendarLembrete(ev: { id: number; titulo: string; petNome?: string; quando: Date }) {
-  const cfg = await lerConfig();
-  if (!cfg.ativas) return null;
-  const ok = await pedirPermissao();
-  if (!ok) return null;
+/* Quando o aviso deve tocar: às 9h, "antecedenciaDias" antes da data. Se esse horário já passou, avisa em 1 minuto. */
+export function calcularDisparo(quando: Date, antecedenciaDias: number): Date {
+  const d = new Date(quando);
+  d.setDate(d.getDate() - antecedenciaDias);
+  d.setHours(9, 0, 0, 0);
+  if (d.getTime() <= Date.now()) d.setTime(Date.now() + 60 * 1000);
+  return d;
+}
 
-  const disparo = new Date(ev.quando);
-  disparo.setDate(disparo.getDate() - cfg.antecedenciaDias);
-  disparo.setHours(9, 0, 0, 0);
-  if (disparo.getTime() <= Date.now()) disparo.setTime(Date.now() + 60 * 1000); // se já passou, avisa em 1 min
+export type ResultadoLembrete = {
+  agendado: boolean;
+  motivo?: 'desativado' | 'sem-permissao' | 'passado' | 'erro';
+  disparo: Date;
+};
+
+/* Agenda o lembrete de um evento neste aparelho e diz se deu certo (ou por que não deu). */
+export async function agendarLembrete(ev: { id: number; titulo: string; petNome?: string; quando: Date }): Promise<ResultadoLembrete> {
+  const cfg = await lerConfig();
+  const disparo = calcularDisparo(ev.quando, cfg.antecedenciaDias);
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  if (ev.quando.getTime() < hoje.getTime()) return { agendado: false, motivo: 'passado', disparo };
+  if (!cfg.ativas) return { agendado: false, motivo: 'desativado', disparo };
+  if (!(await pedirPermissao())) return { agendado: false, motivo: 'sem-permissao', disparo };
 
   const identifier = `evento-${ev.id}`;
   try {
-    await Notifications.cancelScheduledNotificationAsync(identifier);
-  } catch {}
-  await Notifications.scheduleNotificationAsync({
-    identifier,
-    content: {
-      title: `Lembrete: ${ev.titulo}`,
-      body: `${ev.petNome ? ev.petNome + ' — ' : ''}${ev.quando.toLocaleDateString('pt-BR')}`,
-    },
-    trigger: gatilho(disparo),
-  });
-  return disparo;
+    try {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+    } catch {}
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: `Lembrete: ${ev.titulo}`,
+        body: `${ev.petNome ? ev.petNome + ' — ' : ''}${ev.quando.toLocaleDateString('pt-BR')}`,
+      },
+      trigger: gatilho(disparo),
+    });
+    return { agendado: true, disparo };
+  } catch (e) {
+    console.warn('[notificações] falha ao agendar:', e);
+    return { agendado: false, motivo: 'erro', disparo };
+  }
 }
 
 export async function cancelarLembrete(eventoId: number) {

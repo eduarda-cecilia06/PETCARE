@@ -22,6 +22,7 @@ export function PetDetail() {
   const [galeriaOk, setGaleriaOk] = useState(true);
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
 
   const [aberta, setAberta] = useState<FotoPet | null>(null);
   const [legenda, setLegenda] = useState('');
@@ -108,12 +109,15 @@ export function PetDetail() {
         text: 'Excluir',
         style: 'destructive',
         onPress: async () => {
+          setExcluindo(true);
           try {
             await Promise.all(eventos.map((e) => cancelarLembrete(e.id)));
             await api.del(`/api/pets/${pet.id}`);
             router.replace('/pets');
           } catch (e: any) {
             Alert.alert('Erro ao excluir', endpointIndisponivel(e) ? 'O servidor ainda não tem o endpoint DELETE /api/pets/{id}.' : e.message);
+          } finally {
+            setExcluindo(false);
           }
         },
       },
@@ -165,7 +169,7 @@ export function PetDetail() {
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, alignSelf: 'stretch' }}>
           <Button label="Editar" variant="soft" small style={{ flex: 1 }} onPress={() => router.push({ pathname: '/pet-form', params: { petId: String(pet.id) } } as any)} />
-          <Button label="Excluir" variant="outline" small style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={excluirPet} />
+          <Button label="Excluir" variant="outline" small style={{ flex: 1, borderColor: colors.dangerBorder }} onPress={excluirPet} loading={excluindo} />
         </View>
       </Card>
 

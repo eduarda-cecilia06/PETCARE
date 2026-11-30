@@ -70,8 +70,8 @@ export function ForgotPassword() {
         ) : null}
       </Card>
       <Field label="Código" value={codigo} onChangeText={(t) => setCodigo(t.replace(/\D/g, ''))} placeholder="000000" keyboardType="number-pad" maxLength={6} />
-      <Field label="Nova senha" value={nova} onChangeText={setNova} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" />
-      <Field label="Confirmar nova senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" senha autoCapitalize="none" />
+      <Field label="Nova senha" value={nova} onChangeText={setNova} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" maxLength={64} />
+      <Field label="Confirmar nova senha" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" senha autoCapitalize="none" maxLength={64} />
       <Button label="Redefinir senha" onPress={redefinir} loading={loading} style={{ marginTop: 8 }} />
       <Button label="Reenviar código / trocar e-mail" variant="ghost" onPress={() => setEtapa(1)} style={{ marginTop: 4 }} />
     </Screen>

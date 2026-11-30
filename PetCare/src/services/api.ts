@@ -20,7 +20,7 @@ export function urlImagem(u?: string | null): string | null {
   return null;
 }
 
-const TIMEOUT_MS = 45000; // o banco (Neon) e hospedagens gratuitas podem demorar para "acordar"
+const TIMEOUT_MS = 60000; // o banco (Neon) e hospedagens gratuitas podem demorar para "acordar"
 
 export class ApiError extends Error {
   status: number;
@@ -63,7 +63,10 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
         ...(headers as Record<string, string> | undefined),
       },
     });
-  } catch {
+  } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      throw new ApiError('O servidor demorou para responder (ele pode estar iniciando). Tente novamente em alguns segundos.', 0);
+    }
     throw new ApiError(
       `Não foi possível conectar ao servidor (${API_BASE_URL}). Confira se a API está rodando, se o celular está na mesma rede Wi-Fi e se EXPO_PUBLIC_API_URL está correta no arquivo .env.`,
       0
@@ -75,7 +78,7 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    if (response.status === 401 && token && !endpoint.includes('/login')) {
+    if (response.status === 401 && token && !endpoint.includes('/login') && !session.isRestaurando()) {
       session.notifyUnauthorized();
     }
     throw new ApiError(mensagemDeErro(data, response.status), response.status);

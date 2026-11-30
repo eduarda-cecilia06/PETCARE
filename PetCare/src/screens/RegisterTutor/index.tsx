@@ -31,10 +31,10 @@ export function RegisterTutor() {
 
   return (
     <Screen title="Criar conta" back>
-      <Field label="Nome completo *" value={nome} onChangeText={setNome} placeholder="Como você se chama?" />
+      <Field label="Nome completo *" value={nome} onChangeText={setNome} placeholder="Como você se chama?" maxLength={100} />
       <Field label="E-mail *" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-      <Field label="Senha *" value={senha} onChangeText={setSenha} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" />
-      <Field label="Confirmar senha *" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" senha autoCapitalize="none" />
+      <Field label="Senha *" value={senha} onChangeText={setSenha} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" maxLength={64} />
+      <Field label="Confirmar senha *" value={confirmar} onChangeText={setConfirmar} placeholder="Repita a senha" senha autoCapitalize="none" maxLength={64} />
       <Button label="Criar conta" onPress={cadastrar} loading={loading} style={{ marginTop: 8 }} />
     </Screen>
   );

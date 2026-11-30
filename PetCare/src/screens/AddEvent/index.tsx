@@ -6,7 +6,7 @@ import { colors } from '@/ui/theme';
 import { useDados } from '@/services/useDados';
 import { api, endpointIndisponivel } from '@/services/api';
 import { agendarLembrete, avisarPermissaoNegada, cancelarLembrete } from '@/services/notifications';
-import { TIPOS_EVENTO, TIPO_LABEL, dataBRparaISO, isoParaDataBR, mascaraData, mascaraMoeda, moedaParaNumero, normalizarTipo, parseLocal, chaveDia } from '@/utils/format';
+import { TIPOS_EVENTO, TIPO_LABEL, dataBRparaISO, isoParaDataBR, mascaraData, mascaraMoeda, moedaParaNumero, normalizarTipo, parseLocal, chaveDia, isoLocal } from '@/utils/format';
 
 // UC11: Adicionar Evento • UC14: Registrar Gasto • UC15: lembrete (notificação) do evento
 export function AddEvent() {
@@ -78,11 +78,18 @@ export function AddEvent() {
       let semPermissao = false;
       if (lembrar && proxISO && evId) {
         const quando = parseLocal(proxISO)!;
-        const disparo = await agendarLembrete({ id: evId, titulo: corpo.nome, petNome, quando });
-        semPermissao = !disparo;
-        aviso = disparo ? `\nLembrete agendado para ${disparo.toLocaleDateString('pt-BR')}.` : '\nO evento foi salvo, mas o lembrete NÃO foi agendado: as notificações estão desativadas para o PetCare.';
-        // registra a Notificacao no servidor (se o endpoint existir) — sem bloquear o fluxo
-        if (disparo) api.post('/api/notificacoes', { mensagem: `${corpo.nome}${petNome ? ' - ' + petNome : ''}`, data_agendada: disparo.toISOString(), evento_id: evId }).catch(() => {});
+        const r = await agendarLembrete({ id: evId, titulo: corpo.nome, petNome, quando });
+        if (r.agendado) aviso = `\nLembrete agendado para ${r.disparo.toLocaleDateString('pt-BR')}.`;
+        else if (r.motivo === 'desativado') aviso = '\nO evento foi salvo, mas os lembretes estão desligados. Ative em Notificações.';
+        else if (r.motivo === 'sem-permissao') {
+          semPermissao = true;
+          aviso = '\nO evento foi salvo, mas o lembrete NÃO foi agendado: as notificações estão bloqueadas para o PetCare.';
+        } else if (r.motivo === 'passado') aviso = '\nA data da próxima dose já passou, então nenhum lembrete foi agendado.';
+        else aviso = '\nO evento foi salvo, mas não foi possível agendar o lembrete neste aparelho.';
+        // UC15: registra a notificação no servidor (não bloqueia o fluxo se falhar)
+        if (r.motivo !== 'passado') {
+          api.post('/api/notificacoes', { mensagem: `${corpo.nome}${petNome ? ' - ' + petNome : ''}`.slice(0, 255), data_agendada: isoLocal(r.disparo), evento_id: evId }).catch(() => {});
+        }
       } else if (evId) {
         await cancelarLembrete(evId);
       }
@@ -132,7 +139,7 @@ export function AddEvent() {
         </ChipRow>
       </View>
 
-      <Field label="Nome do evento *" value={nome} onChangeText={setNome} placeholder="Ex.: Vacina antirrábica" />
+      <Field label="Nome do evento *" value={nome} onChangeText={setNome} placeholder="Ex.: Vacina antirrábica" maxLength={100} />
 
       <Text style={s.label}>Tipo</Text>
       <View style={{ marginBottom: 14 }}>
@@ -162,7 +169,7 @@ export function AddEvent() {
         <Switch value={lembrar} onValueChange={setLembrar} trackColor={{ true: colors.primaryBorder, false: colors.border }} thumbColor={lembrar ? colors.primary : '#f4f4f5'} />
       </View>
 
-      <Field label="Observações" value={obs} onChangeText={setObs} placeholder="Instruções do veterinário, lote da vacina..." multiline />
+      <Field label="Observações" value={obs} onChangeText={setObs} placeholder="Instruções do veterinário, lote da vacina..." multiline maxLength={2000} />
 
       <Button label={editando ? 'Salvar alterações' : 'Salvar evento'} onPress={salvar} loading={salvando} />
     </Screen>

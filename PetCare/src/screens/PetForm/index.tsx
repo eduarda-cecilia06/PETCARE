@@ -62,6 +62,7 @@ export function PetForm() {
     }
     const pesoNum = peso ? parseFloat(peso.replace(',', '.')) : null;
     if (peso && (pesoNum === null || isNaN(pesoNum))) return Alert.alert('Atenção', 'Peso inválido.');
+    if (pesoNum !== null && (pesoNum <= 0 || pesoNum >= 1000)) return Alert.alert('Atenção', 'O peso deve ser maior que 0 e menor que 1000 kg.');
 
     const corpo = {
       nome: nome.trim(),
@@ -107,7 +108,7 @@ export function PetForm() {
         </Pressable>
       </View>
 
-      <Field label="Nome do pet *" value={nome} onChangeText={setNome} placeholder="Ex.: Thor" />
+      <Field label="Nome do pet *" value={nome} onChangeText={setNome} placeholder="Ex.: Thor" maxLength={50} />
 
       <Text style={s.label}>Espécie *</Text>
       <View style={{ marginBottom: 14 }}>
@@ -118,7 +119,7 @@ export function PetForm() {
         </ChipRow>
       </View>
 
-      <Field label="Raça" value={raca} onChangeText={setRaca} placeholder="Ex.: Labrador (opcional)" />
+      <Field label="Raça" value={raca} onChangeText={setRaca} placeholder="Ex.: Labrador (opcional)" maxLength={50} />
 
       <Text style={s.label}>Gênero</Text>
       <View style={s.row}>

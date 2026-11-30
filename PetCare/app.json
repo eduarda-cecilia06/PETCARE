@@ -6,9 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "petcare",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.petcare.app",
       "infoPlist": {
         "NSCameraUsageDescription": "O PetCare usa a câmera para tirar fotos dos seus pets.",
@@ -17,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#16A34A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -27,8 +26,7 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "softwareKeyboardLayoutMode": "resize"
     },
@@ -42,7 +40,8 @@
         "expo-image-picker",
         {
           "cameraPermission": "O PetCare usa a câmera para tirar fotos dos seus pets.",
-          "photosPermission": "O PetCare acessa suas fotos para você escolher a imagem do pet."
+          "photosPermission": "O PetCare acessa suas fotos para você escolher a imagem do pet.",
+          "microphonePermission": false
         }
       ],
       [

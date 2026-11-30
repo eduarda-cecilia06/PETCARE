@@ -20,6 +20,7 @@ export function TutorProfile() {
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [trocando, setTrocando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
     api
@@ -119,6 +120,7 @@ export function TutorProfile() {
         text: 'Excluir',
         style: 'destructive',
         onPress: async () => {
+          setExcluindo(true);
           try {
             await api.del('/api/usuarios/me');
             await cancelarTodos();
@@ -127,6 +129,8 @@ export function TutorProfile() {
             router.replace('/');
           } catch (e: any) {
             Alert.alert('Erro ao excluir', endpointIndisponivel(e) ? 'O servidor ainda não tem o endpoint DELETE /api/usuarios/me.' : e.message);
+          } finally {
+            setExcluindo(false);
           }
         },
       },
@@ -168,7 +172,7 @@ export function TutorProfile() {
 
           <Card>
             <Text style={s.cardTitle}>Dados pessoais</Text>
-            <Field label="Nome completo" value={nome} onChangeText={setNome} placeholder="Seu nome" />
+            <Field label="Nome completo" value={nome} onChangeText={setNome} placeholder="Seu nome" maxLength={100} />
             <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
             <Button label="Salvar alterações" onPress={salvar} loading={salvando} />
           </Card>
@@ -176,7 +180,7 @@ export function TutorProfile() {
           <Card>
             <Text style={s.cardTitle}>Alterar senha</Text>
             <Field label="Senha atual" value={senhaAtual} onChangeText={setSenhaAtual} placeholder="Sua senha atual" senha autoCapitalize="none" />
-            <Field label="Nova senha" value={novaSenha} onChangeText={setNovaSenha} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" />
+            <Field label="Nova senha" value={novaSenha} onChangeText={setNovaSenha} placeholder="Mínimo 6 caracteres" senha autoCapitalize="none" maxLength={64} />
             <Button label="Alterar senha" variant="outline" onPress={trocarSenha} loading={trocando} />
           </Card>
 
@@ -195,7 +199,7 @@ export function TutorProfile() {
           <Card style={{ backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder }}>
             <Text style={s.dangerTitle}>Zona de perigo</Text>
             <Text style={s.dangerTxt}>Ao excluir sua conta, todos os registros dos seus pets e históricos serão apagados permanentemente.</Text>
-            <Button label="Excluir conta" variant="danger" onPress={excluirConta} />
+            <Button label="Excluir conta" variant="danger" onPress={excluirConta} loading={excluindo} />
           </Card>
         </>
       )}
