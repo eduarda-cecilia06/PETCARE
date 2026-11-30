@@ -73,7 +73,7 @@ type ScreenProps = {
   refreshing?: boolean;
 };
 
-/* Informa se o teclado está aberto (usado para esconder a barra inferior e liberar espaço) */
+
 function useTecladoAberto() {
   const [aberto, setAberto] = useState(false);
   useEffect(() => {
@@ -86,6 +86,16 @@ function useTecladoAberto() {
     };
   }, []);
   return aberto;
+}
+
+export function Logo({ size = 88 }: { size?: number }) {
+  return (
+    <Image
+      source={require('@/assets/images/icon.png')}
+      style={{ width: size, height: size, borderRadius: size * 0.26 }}
+      accessibilityLabel="PetCare"
+    />
+  );
 }
 
 export function Screen({ title, subtitle, back, right, nav, scroll = true, center, children, contentStyle, onRefresh, refreshing }: ScreenProps) {

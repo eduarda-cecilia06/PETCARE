@@ -28,7 +28,7 @@ export function Calendar() {
       const d = parseLocal(e.data);
       if (d) (m[chaveDia(d)] ||= []).push({ id: `e${e.id}`, titulo: e.nome, pet: e.petNome || '', tipo: t, lembrete: false, custo: e.custo, eventoId: e.id });
       const p = parseLocal(e.proxima_dose);
-      if (p) (m[chaveDia(p)] ||= []).push({ id: `p${e.id}`, titulo: `Próxima dose: ${e.nome}`, pet: e.petNome || '', tipo: t, lembrete: true, eventoId: e.id });
+      if (p) (m[chaveDia(p)] ||= []).push({ id: `p${e.id}`, titulo: `Próxima dose/retorno: ${e.nome}`, pet: e.petNome || '', tipo: t, lembrete: true, eventoId: e.id });
     });
     return m;
   }, [eventos]);
