@@ -115,7 +115,7 @@ export function Notifications() {
       {loading ? (
         <Loading />
       ) : lembretes.length === 0 ? (
-        <Empty title="Nenhum lembrete agendado" text='Ao criar um evento com "próxima dose" e "Lembrar-me" ativado, o lembrete aparece aqui.' />
+        <Empty title="Nenhum lembrete agendado" text='Ao criar um evento com "próxima dose/retorno" e "Lembrar-me" ativado, o lembrete aparece aqui.' />
       ) : (
         lembretes.map((e) => {
           const id = `ev-${e.id}`;

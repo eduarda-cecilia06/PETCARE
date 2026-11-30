@@ -39,7 +39,7 @@ export function Dashboard() {
       if (d && d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear()) mes += c;
       if (d && d >= hoje) futuros.push({ id: `e${e.id}`, titulo: e.nome, pet: e.petNome || '', data: d, tipo: normalizarTipo(e.tipo), lembrete: false });
       const pd = parseLocal(e.proxima_dose);
-      if (pd && pd >= hoje) futuros.push({ id: `p${e.id}`, titulo: `Próxima dose: ${e.nome}`, pet: e.petNome || '', data: pd, tipo: normalizarTipo(e.tipo), lembrete: true });
+      if (pd && pd >= hoje) futuros.push({ id: `p${e.id}`, titulo: `Próxima dose/retorno: ${e.nome}`, pet: e.petNome || '', data: pd, tipo: normalizarTipo(e.tipo), lembrete: true });
     });
     futuros.sort((a, b) => a.data.getTime() - b.data.getTime());
     return { totalGasto: total, gastoMes: mes, proximos: futuros.slice(0, 4) };

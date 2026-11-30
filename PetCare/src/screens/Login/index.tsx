@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, Field, Button, Loading } from '@/ui/components';
+import { Screen, Field, Button, Loading, Logo} from '@/ui/components';
 import { colors } from '@/ui/theme';
 import { ApiError, api } from '@/services/api';
 import { session } from '@/services/session';
+
 
 export function Login() {
   const router = useRouter();
@@ -64,9 +65,7 @@ export function Login() {
     return (
       <Screen center>
         <View style={s.hero}>
-          <View style={s.logo}>
-            <Text style={{ fontSize: 40, fontWeight: '800', color: colors.primaryDark }}>P</Text>
-          </View>
+            <Logo />
           <Text style={s.brand}>PetCare</Text>
         </View>
         <Loading text="Entrando..." />
@@ -77,9 +76,7 @@ export function Login() {
   return (
     <Screen center>
       <View style={s.hero}>
-        <View style={s.logo}>
-          <Text style={{ fontSize: 40, fontWeight: '800', color: colors.primaryDark }}>P</Text>
-        </View>
+          <Logo />
         <Text style={s.brand}>PetCare</Text>
         <Text style={s.title}>Bem-vindo de volta!</Text>
         <Text style={s.subtitle}>Acompanhe a saúde e a rotina dos seus pets</Text>
@@ -108,7 +105,6 @@ export function Login() {
 
 const s = StyleSheet.create({
   hero: { alignItems: 'center', marginBottom: 28 },
-  logo: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.primaryBorder },
   brand: { marginTop: 10, fontSize: 30, fontWeight: '800', color: colors.primaryDark },
   title: { marginTop: 14, fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { marginTop: 4, fontSize: 13, color: colors.textSoft, textAlign: 'center' },

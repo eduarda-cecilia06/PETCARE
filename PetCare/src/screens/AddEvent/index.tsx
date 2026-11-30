@@ -53,8 +53,8 @@ export function AddEvent() {
     let proxISO: string | null = null;
     if (proxima) {
       proxISO = dataBRparaISO(proxima);
-      if (!proxISO) return Alert.alert('Atenção', 'Data da próxima dose inválida.');
-      if (proxISO < dataISO) return Alert.alert('Atenção', 'A próxima dose deve ser depois da data do evento.');
+      if (!proxISO) return Alert.alert('Atenção', 'Data da próxima dose/retorno inválida.');
+      if (proxISO < dataISO) return Alert.alert('Atenção', 'A próxima dose/retorno deve ser depois da data do evento.');
     }
     if (lembrar && !proxISO) return Alert.alert('Atenção', 'Para ativar o lembrete, informe a data da próxima dose/retorno.');
 
@@ -84,7 +84,7 @@ export function AddEvent() {
         else if (r.motivo === 'sem-permissao') {
           semPermissao = true;
           aviso = '\nO evento foi salvo, mas o lembrete NÃO foi agendado: as notificações estão bloqueadas para o PetCare.';
-        } else if (r.motivo === 'passado') aviso = '\nA data da próxima dose já passou, então nenhum lembrete foi agendado.';
+        } else if (r.motivo === 'passado') aviso = '\nA data da próxima dose/retorno já passou, então nenhum lembrete foi agendado.';
         else aviso = '\nO evento foi salvo, mas não foi possível agendar o lembrete neste aparelho.';
         // UC15: registra a notificação no servidor (não bloqueia o fluxo se falhar)
         if (r.motivo !== 'passado') {
@@ -164,7 +164,7 @@ export function AddEvent() {
       <View style={s.switchRow}>
         <View style={{ flex: 1, paddingRight: 12 }}>
           <Text style={s.switchTitle}>Lembrar-me</Text>
-          <Text style={s.switchSub}>Envia uma notificação antes da próxima dose</Text>
+          <Text style={s.switchSub}>Envia uma notificação antes da próxima dose/retorno</Text>
         </View>
         <Switch value={lembrar} onValueChange={setLembrar} trackColor={{ true: colors.primaryBorder, false: colors.border }} thumbColor={lembrar ? colors.primary : '#f4f4f5'} />
       </View>
